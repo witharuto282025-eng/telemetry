@@ -1,2746 +1,825 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-theme="dark">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>テレメトリー v3</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <title>OFRAC テレメトリー</title>
+    <script src="vendor/chart-4.6.2.js"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        :root {
-            /* Apple neutral gray palette (systemGray tones) */
-            --bg: #f5f5f7;
-            --panel: #ffffff;
-            --border: #d2d2d7;
-            --accent: #30913a;
-            --accent2: #1d1d1f;   /* 数値は落ち着いた黒鉛グレーで情報を主役に */
-            --warn: #d32f2f;
-            --text: #1d1d1f;
-            --dim: #86868b;
-            --card-bg: #f5f5f7;
-            --header-bg: #ffffff;
-            --shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-            /* ===== Apple-style design tokens ===== */
-            /* Critically-damped spring feel (§4): snappy, no distracting overshoot */
-            --spring: cubic-bezier(0.32, 0.72, 0, 1);
-            /* Slight momentum overshoot — only for physical/press interactions */
-            --spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
-            --resp-fast: 140ms;
-            --resp: 240ms;
-            /* Layered, context-aware shadows (§12) */
-            --elev-1: 0 1px 2px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.06);
-            --elev-2: 0 2px 6px rgba(0, 0, 0, 0.07), 0 6px 18px rgba(0, 0, 0, 0.08);
-            --elev-3: 0 8px 24px rgba(0, 0, 0, 0.12), 0 24px 60px rgba(0, 0, 0, 0.18);
-            /* Translucent chrome materials (§12) */
-            --material: rgba(255, 255, 255, 0.72);
-            --material-strong: rgba(255, 255, 255, 0.85);
-        }
-
-        /* ===== DARK MODE ===== */
-        [data-theme="dark"] {
-            --bg: #0d1117;
-            --panel: #161b22;
-            --border: #30363d;
-            --accent: #4caf50;
-            --accent2: #f5f5f7;   /* 数値はニュートラルな白鉛グレーで主役に */
-            --warn: #ef5350;
-            --text: #f5f5f7;
-            --dim: #98989d;
-            --card-bg: #1c1c1e;
-            --header-bg: #0d1117;
-            --shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-            /* Dark: deeper, softer elevation + darker translucent material */
-            --elev-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.5);
-            --elev-2: 0 2px 8px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.55);
-            --elev-3: 0 10px 30px rgba(0, 0, 0, 0.6), 0 30px 70px rgba(0, 0, 0, 0.7);
-            --material: rgba(22, 27, 34, 0.72);
-            --material-strong: rgba(13, 17, 23, 0.85);
-        }
-
-        [data-theme="dark"] .modal {
-            background: #161b22;
-        }
-
-        [data-theme="dark"] .modal-header,
-        [data-theme="dark"] .modal-footer {
-            background: #0d1117;
-            border-color: #30363d;
-        }
-
-        [data-theme="dark"] .modal-close:hover {
-            background: #30363d;
-        }
-
-        [data-theme="dark"] .alert-info {
-            background: #21262d;
-        }
-
-        [data-theme="dark"] .alert-info strong {
-            color: #e6edf3;
-        }
-
-        [data-theme="dark"] .alert-table th {
-            background: #21262d !important;
-            color: #8b949e !important;
-            border-bottom-color: #30363d !important;
-        }
-
-        [data-theme="dark"] .alert-table td {
-            border-bottom-color: #21262d;
-        }
-
-        [data-theme="dark"] .alert-table tr:hover {
-            background: #21262d;
-        }
-
-        [data-theme="dark"] .alert-table .param-name {
-            color: #e6edf3;
-        }
-
-        [data-theme="dark"] .alert-table input[type="number"] {
-            background: #0d1117;
-            color: #e6edf3;
-            border-color: #30363d;
-        }
-
-        [data-theme="dark"] .alert-table input[type="number"]:focus {
-            border-color: var(--accent);
-            background: #161b22;
-        }
-
-        [data-theme="dark"] .alert-table input[type="number"]::placeholder {
-            color: #484f58;
-        }
-
-        [data-theme="dark"] #logArea {
-            color: #8b949e;
-        }
-
-        [data-theme="dark"] #logArea .log-entry {
-            border-bottom-color: #21262d;
-        }
-
-        [data-theme="dark"] #connStatus {
-            background: #2a1515;
-            border-color: #f44336;
-        }
-
-        [data-theme="dark"] #connStatus.connected {
-            background: #122712;
-            border-color: var(--accent);
-        }
-
-        [data-theme="dark"] .data-card.error-card {
-            background: #1f1215;
-            border-color: #f4433644;
-        }
-
-        [data-theme="dark"] .data-card.error-card .label {
-            color: #ef5350;
-        }
-
-        [data-theme="dark"] .data-card.error-card .value {
-            color: #ef5350;
-        }
-
-        [data-theme="dark"] .gauge-svg path[stroke="#ddd"] {
-            stroke: #30363d;
-        }
-
-        [data-theme="dark"] .gauge-svg text {
-            fill: #8b949e;
-        }
-
-        [data-theme="dark"] .btn-reset {
-            background: #21262d;
-            color: #8b949e;
-            border-color: #30363d;
-        }
-
-        [data-theme="dark"] .btn-reset:hover {
-            background: #30363d;
-            color: #e6edf3;
-        }
-
-        [data-theme="dark"] #alertSettingsBtn:hover {
-            background: #30363d;
-            border-color: #484f58;
-        }
-
-        [data-theme="dark"] .ind.on-green {
-            background: #1a3a1a;
-        }
-
-        [data-theme="dark"] .ind.on-red {
-            background: #3a1a1a;
-        }
-
-        [data-theme="dark"] .ind.on-yellow {
-            background: #3a3a0a;
-        }
-
-        [data-theme="dark"] .ind.on-red-pulse {
-            background: #f4433633;
-        }
-
-        /* Dark mode alert animations */
-        @keyframes alertPulseWarnDark {
-
-            0%,
-            100% {
-                background: #2a1f00;
-                border-color: #ff9800;
-                box-shadow: 0 0 8px #ff980044;
-            }
-
-            50% {
-                background: #3a2a00;
-                border-color: #f57c00;
-                box-shadow: 0 0 16px #ff980088;
-            }
-        }
-
-        @keyframes alertPulseDangerDark {
-
-            0%,
-            100% {
-                background: #2a1010;
-                border-color: #f44336;
-                box-shadow: 0 0 10px #f4433655;
-            }
-
-            50% {
-                background: #3a1515;
-                border-color: #d32f2f;
-                box-shadow: 0 0 20px #f44336aa;
-            }
-        }
-
-        @keyframes flashErrorDark {
-
-            0%,
-            100% {
-                background: #2a1010;
-                border-color: #f44336;
-                box-shadow: 0 0 12px #f4433666;
-            }
-
-            50% {
-                background: #3a1515;
-                border-color: #d32f2f;
-                box-shadow: 0 0 24px #f44336aa;
-            }
-        }
-
-        [data-theme="dark"] .data-card.alert-warn {
-            animation: alertPulseWarnDark 1s ease-in-out infinite;
-        }
-
-        [data-theme="dark"] .data-card.alert-danger {
-            animation: alertPulseDangerDark 0.7s ease-in-out infinite;
-        }
-
-        [data-theme="dark"] .data-card.error-card.has-error {
-            animation: flashErrorDark 0.8s ease-in-out infinite;
-        }
-
-        [data-theme="dark"] ::-webkit-scrollbar-track {
-            background: #0d1117;
-        }
-
-        [data-theme="dark"] ::-webkit-scrollbar-thumb {
-            background: #484f58;
-        }
-
-        body {
-            font-family: 'Noto Sans JP', 'Segoe UI', 'Hiragino Sans', sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            height: 100vh;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            font-size: 13px;
-            line-height: 1.5;
-        }
-
-        /* ===== ANIMATIONS ===== */
-        @keyframes pulseRed {
-
-            0%,
-            100% {
-                box-shadow: 0 0 8px #f44336aa;
-                opacity: 1;
-            }
-
-            50% {
-                box-shadow: 0 0 24px #f44336ff;
-                opacity: 0.85;
-            }
-        }
-
-        @keyframes pulseDot {
-
-            0%,
-            100% {
-                box-shadow: 0 0 4px #f44336aa;
-                transform: scale(1);
-            }
-
-            50% {
-                box-shadow: 0 0 14px #f44336ff;
-                transform: scale(1.3);
-            }
-        }
-
-        @keyframes flashErrorLight {
-
-            0%,
-            100% {
-                background: #fde0e0;
-                border-color: #f44336;
-                box-shadow: 0 0 12px #f4433666;
-            }
-
-            50% {
-                background: #ffcdd2;
-                border-color: #d32f2f;
-                box-shadow: 0 0 24px #f44336aa;
-            }
-        }
-
-        @keyframes alertPulseWarn {
-
-            0%,
-            100% {
-                background: #fff3e0;
-                border-color: #ff9800;
-                box-shadow: 0 0 8px #ff980044;
-            }
-
-            50% {
-                background: #ffe0b2;
-                border-color: #f57c00;
-                box-shadow: 0 0 16px #ff980088;
-            }
-        }
-
-        @keyframes alertPulseDanger {
-
-            0%,
-            100% {
-                background: #ffebee;
-                border-color: #f44336;
-                box-shadow: 0 0 10px #f4433655;
-            }
-
-            50% {
-                background: #ffcdd2;
-                border-color: #d32f2f;
-                box-shadow: 0 0 20px #f44336aa;
-            }
-        }
-
-        /* ===== HEADER ===== */
-        /* Translucent floating chrome — content scrolls under it (§12) */
-        header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 8px 20px;
-            background: var(--material);
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
-            border-bottom: 1px solid var(--border);
-            flex-shrink: 0;
-            box-shadow: var(--elev-1);
-            position: sticky;
-            top: 0;
-            z-index: 50;
-        }
-
-        header h1 {
-            font-size: 18px;
-            font-weight: 700;
-            /* Large display text: negative tracking, tighter leading (§15) */
-            letter-spacing: -0.01em;
-            line-height: 1.1;
-            color: var(--text);
-        }
-
-        header h1 span {
-            color: var(--accent);
-            font-weight: 400;
-            font-size: 13px;
-            margin-left: 8px;
-        }
-
-        .header-right {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-left: auto;
-            flex-wrap: wrap;
-            justify-content: flex-end;
-        }
-
-        /* Alert settings button */
-        #alertSettingsBtn {
-            background: var(--card-bg);
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 6px 14px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 13px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            transition: all .2s;
-            font-weight: 600;
-        }
-
-        #alertSettingsBtn:hover {
-            background: #e0e0e0;
-            border-color: #bbb;
-        }
-
-        /* Theme & Fullscreen buttons */
-        .header-btn {
-            background: var(--card-bg);
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 6px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 16px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all .2s;
-            width: 36px;
-            height: 36px;
-            flex-shrink: 0;
-        }
-
-        .header-btn:hover {
-            background: #e0e0e0;
-            border-color: #bbb;
-        }
-
-        [data-theme="dark"] .header-btn:hover {
-            background: #30363d;
-            border-color: #484f58;
-        }
-
-        /* --- Connection Status (top-right) --- */
-        #connStatus {
-            font-size: 14px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 6px 18px;
-            border-radius: 20px;
-            background: #fdecea;
-            border: 2px solid #f44336;
-            transition: all .4s;
-        }
-
-        #connStatus.connected {
-            background: #e8f5e9;
-            border-color: var(--accent);
-        }
-
-        #connDot {
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: #f44336;
-            flex-shrink: 0;
-            animation: pulseDot 1.2s ease-in-out infinite;
-            transition: background .3s;
-        }
-
-        #connDot.ok {
-            background: var(--accent);
-            animation: none;
-            box-shadow: 0 0 8px var(--accent);
-        }
-
-        #connText {
-            font-weight: 600;
-            color: #f44336;
-            transition: color .3s;
-        }
-
-        #connStatus.connected #connText {
-            color: var(--accent);
-        }
-
-        /* ===== MAIN LAYOUT ===== */
-        .main {
-            display: grid;
-            grid-template-columns: 380px 1fr 340px;
-            grid-template-rows: 1fr;
-            flex: 1;
-            overflow: hidden;
-            gap: 0;
-        }
-
-        /* ===== LEFT SIDEBAR ===== */
-        .sidebar-left {
-            background: var(--panel);
-            border-right: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-            padding: 6px 8px;
-            box-shadow: var(--shadow);
-        }
-
-        .panel-title {
-            font-size: 11px;
-            text-transform: uppercase;
-            color: var(--accent);
-            letter-spacing: 1px;
-            margin-bottom: 4px;
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 3px;
-            font-weight: 700;
-        }
-
-        .info-table {
-            width: 100%;
-            font-size: 11px;
-            margin-bottom: 8px;
-        }
-
-        .info-table td {
-            padding: 2px 4px;
-        }
-
-        .info-table td:first-child {
-            color: var(--dim);
-            white-space: nowrap;
-        }
-
-        .info-table td:last-child {
-            text-align: right;
-            font-family: 'Courier New', monospace;
-            color: var(--text);
-            font-weight: 600;
-        }
-
-        .data-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 3px;
-            margin-bottom: 3px;
-        }
-
-        .data-card {
-            background: var(--card-bg);
-            border: 1px solid var(--border);
-            border-radius: 4px;
-            padding: 3px 4px;
-            text-align: center;
-            transition: all .3s;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-        }
-
-        .data-card .label {
-            font-size: 10px;
-            color: var(--dim);
-            text-transform: uppercase;
-            font-weight: 600;
-        }
-
-        .data-card .value {
-            font-size: 14px;
-            font-weight: 700;
-            font-family: 'Courier New', monospace;
-            color: var(--accent2);
-            margin-top: 0px;
-        }
-
-        .data-card .unit {
-            font-size: 9px;
-            color: var(--dim);
-        }
-
-        .data-card.full {
-            grid-column: span 3;
-        }
-
-        /* --- Alert states for data cards --- */
-        .data-card.alert-warn {
-            animation: alertPulseWarn 1s ease-in-out infinite;
-            border-width: 2px;
-        }
-
-        .data-card.alert-warn .value {
-            color: #e65100;
-            font-weight: 800;
-        }
-
-        .data-card.alert-danger {
-            animation: alertPulseDanger 0.7s ease-in-out infinite;
-            border-width: 2px;
-        }
-
-        .data-card.alert-danger .value {
-            color: #d50000;
-            font-weight: 800;
-            text-shadow: 0 0 6px #f4433644;
-        }
-
-        /* --- Error cards (right sidebar, highlighted) --- */
-        .data-card.error-card {
-            border: 2px solid #f4433644;
-            background: #fff5f5;
-        }
-
-        .data-card.error-card .label {
-            color: #c62828;
-            font-weight: 700;
-            font-size: 11px;
-        }
-
-        .data-card.error-card .value {
-            color: #c62828;
-            font-size: 22px;
-        }
-
-        .data-card.error-card.has-error {
-            animation: flashErrorLight 0.8s ease-in-out infinite;
-            border-width: 3px;
-        }
-
-        .data-card.error-card.has-error .value {
-            color: #d50000;
-            font-size: 26px;
-            text-shadow: 0 0 10px #ff174466;
-        }
-
-        /* ===== CENTER ===== */
-        .center {
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        .center-top {
-            flex: 1;
-            padding: 12px;
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
-        }
-
-        /* --- Graph selectors row --- */
-        .graph-selectors {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 8px;
-            flex-shrink: 0;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-
-        .graph-selectors .panel-title {
-            margin: 0;
-            border: none;
-            padding: 0;
-        }
-
-        .graph-selectors select {
-            background: var(--card-bg);
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 4px 8px;
-            border-radius: 6px;
-            font-size: 12px;
-        }
-
-        /* --- Three charts stacked vertically --- */
-        .charts-container {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            min-height: 0;
-        }
-
-        .chart-slot {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 6px 8px;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-        }
-
-        .chart-slot-header {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 2px;
-            flex-shrink: 0;
-        }
-
-        .chart-slot-header select {
-            background: var(--card-bg);
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-size: 11px;
-        }
-
-        .chart-slot-header .chart-label {
-            font-size: 11px;
-            font-weight: 700;
-            color: var(--accent);
-            text-transform: uppercase;
-        }
-
-        .chart-wrap {
-            flex: 1;
-            position: relative;
-            min-height: 0;
-        }
-
-        .chart-wrap canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100% !important;
-            height: 100% !important;
-        }
-
-        .center-bottom {
-            height: 160px;
-            border-top: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            flex-shrink: 0;
-            background: var(--panel);
-        }
-
-        .log-header {
-            padding: 6px 12px;
-            font-size: 12px;
-            color: var(--accent);
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-shrink: 0;
-            font-weight: 700;
-        }
-
-        .log-header button {
-            background: var(--card-bg);
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 2px 10px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 11px;
-        }
-
-        #logArea {
-            flex: 1;
-            overflow-y: auto;
-            padding: 6px 12px;
-            font-family: 'Courier New', monospace;
-            font-size: 11px;
-            color: #555;
-        }
-
-        #logArea .log-entry {
-            padding: 2px 0;
-            border-bottom: 1px solid #eee;
-        }
-
-        #logArea .ts {
-            color: var(--dim);
-            margin-right: 8px;
-        }
-
-        /* ===== RIGHT SIDEBAR ===== */
-        .sidebar-right {
-            background: var(--panel);
-            border-left: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 12px;
-            gap: 10px;
-            overflow-y: auto;
-            box-shadow: var(--shadow);
-        }
-
-        /* RPM Gauge */
-        .gauge-container {
-            width: 100%;
-            text-align: center;
-        }
-
-        .gauge-container .gauge-title {
-            font-size: 11px;
-            color: var(--dim);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 2px;
-            font-weight: 700;
-        }
-
-        .gauge-svg {
-            width: 260px;
-            height: 155px;
-        }
-
-        .gauge-value-text {
-            font-size: 40px;
-            font-weight: 700;
-            font-family: 'Courier New', monospace;
-            color: var(--text);
-            margin-top: -10px;
-        }
-
-        .gauge-max-label {
-            font-size: 10px;
-            color: var(--dim);
-        }
-
-        /* Speed display */
-        .speed-display {
-            text-align: center;
-            margin-top: 4px;
-        }
-
-        .speed-display .speed-num {
-            font-size: 64px;
-            font-weight: 800;
-            font-family: 'Courier New', monospace;
-            line-height: 1;
-            color: var(--text);
-        }
-
-        .speed-display .speed-unit {
-            font-size: 14px;
-            color: var(--dim);
-        }
-
-        .speed-display .gear-badge {
-            display: inline-block;
-            background: var(--accent);
-            color: #fff;
-            font-size: 28px;
-            font-weight: 900;
-            width: 48px;
-            height: 48px;
-            line-height: 48px;
-            border-radius: 8px;
-            margin-top: 6px;
-        }
-
-        /* Error cards in right sidebar */
-        .right-error-section {
-            width: 100%;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 6px;
-            margin-top: 6px;
-        }
-
-        /* Indicators */
-        .indicators {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            justify-content: center;
-            margin-top: auto;
-            padding-top: 10px;
-        }
-
-        .ind {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: var(--card-bg);
-            border: 2px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 9px;
-            color: var(--dim);
-            text-align: center;
-            line-height: 1.1;
-            transition: all .3s;
-        }
-
-        .ind.on-green {
-            border-color: var(--accent);
-            background: #c8e6c9;
-            color: var(--accent);
-        }
-
-        .ind.on-red {
-            border-color: #f44336;
-            background: #ffcdd2;
-            color: #f44336;
-        }
-
-        .ind.on-yellow {
-            border-color: #f9a825;
-            background: #fff9c4;
-            color: #f9a825;
-        }
-
-        /* Warn indicator pulsing when active */
-        .ind.on-red-pulse {
-            border-color: #f44336;
-            background: #ffcdd288;
-            color: #f44336;
-            animation: pulseRed 0.7s ease-in-out infinite;
-            width: 44px;
-            height: 44px;
-            font-size: 10px;
-            font-weight: 700;
-        }
-
-        /* Right data cards */
-        .right-data {
-            width: 100%;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 6px;
-        }
-
-        .right-data .data-card {
-            background: var(--card-bg);
-        }
-
-        /* Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: var(--bg);
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #ccc;
-            border-radius: 3px;
-        }
-
-        /* ===== ALERT SETTINGS MODAL ===== */
-        .modal-overlay {
-            /* visibility+opacity方式: display:noneをやめてマテリアライズ演出を可能に(§12) */
-            display: flex;
-            visibility: hidden;
-            pointer-events: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.4);
-            z-index: 1000;
-            justify-content: center;
-            align-items: center;
-        }
-        .modal-overlay.open {
-            visibility: visible;
-            pointer-events: auto;
-        }
-
-        .modal-overlay.open {
-            display: flex;
-        }
-
-        .modal {
-            background: #fff;
-            border-radius: 12px;
-            padding: 0;
-            width: 560px;
-            max-height: 80vh;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        .modal-header {
-            padding: 16px 24px;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: #fafafa;
-            flex-shrink: 0;
-        }
-
-        .modal-header h2 {
-            font-size: 16px;
-            font-weight: 700;
-            color: var(--text);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .modal-close {
-            background: none;
-            border: none;
-            font-size: 22px;
-            cursor: pointer;
-            color: var(--dim);
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all .2s;
-        }
-
-        .modal-close:hover {
-            background: #eee;
-            color: var(--text);
-        }
-
-        .modal-body {
-            padding: 16px 24px;
-            overflow-y: auto;
-            flex: 1;
-        }
-
-        .modal-footer {
-            padding: 12px 24px;
-            border-top: 1px solid var(--border);
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            flex-shrink: 0;
-            background: #fafafa;
-        }
-
-        .modal-footer button {
-            padding: 8px 20px;
-            border-radius: 6px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all .2s;
-        }
-
-        .btn-save {
-            background: var(--accent);
-            color: #fff;
-            border: none;
-        }
-
-        .btn-save:hover {
-            background: #1b5e20;
-        }
-
-        .btn-reset {
-            background: #fff;
-            color: var(--dim);
-            border: 1px solid var(--border);
-        }
-
-        .btn-reset:hover {
-            background: #f5f5f5;
-            color: var(--text);
-        }
-
-        /* Alert config table */
-        .alert-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-        }
-
-        .alert-table th {
-            text-align: left;
-            padding: 8px 6px;
-            font-size: 11px;
-            text-transform: uppercase;
-            color: var(--dim);
-            letter-spacing: 0.5px;
-            border-bottom: 2px solid var(--border);
-            font-weight: 700;
-        }
-
-        .alert-table td {
-            padding: 6px;
-            border-bottom: 1px solid #f0f0f0;
-            vertical-align: middle;
-        }
-
-        .alert-table tr:hover {
-            background: #f9f9f9;
-        }
-
-        .alert-table .param-name {
-            font-weight: 600;
-            color: var(--text);
-            white-space: nowrap;
-        }
-
-        .alert-table .param-unit {
-            color: var(--dim);
-            font-size: 11px;
-            margin-left: 4px;
-        }
-
-        .alert-table input[type="number"] {
-            width: 80px;
-            padding: 4px 6px;
-            border: 1px solid var(--border);
-            border-radius: 4px;
-            font-size: 12px;
-            font-family: 'Courier New', monospace;
-            text-align: right;
-            background: #fafafa;
-            transition: border-color .2s;
-        }
-
-        .alert-table input[type="number"]:focus {
-            outline: none;
-            border-color: var(--accent);
-            background: #fff;
-        }
-
-        .alert-table input[type="number"]::placeholder {
-            color: #ccc;
-        }
-
-        .alert-table .enabled-check {
-            width: 16px;
-            height: 16px;
-            cursor: pointer;
-            accent-color: var(--accent);
-        }
-
-        .alert-info {
-            font-size: 11px;
-            color: var(--dim);
-            margin-bottom: 16px;
-            padding: 10px 14px;
-            background: #f5f5f5;
-            border-radius: 6px;
-            line-height: 1.6;
-        }
-
-        .alert-info strong {
-            color: var(--text);
-        }
-
-        /* ===== RESPONSIVE: MOBILE ===== */
-        @media screen and (max-width: 900px) {
-            body {
-                overflow-y: auto;
-                overflow-x: hidden;
-                height: auto;
-            }
-
-            header {
-                padding: 6px 12px;
-                flex-wrap: wrap;
-                gap: 6px;
-            }
-
-            header h1 {
-                font-size: 15px;
-            }
-
-            .header-right {
-                gap: 8px;
-            }
-
-            #connStatus {
-                font-size: 12px;
-                padding: 4px 12px;
-            }
-
-            #alertSettingsBtn {
-                padding: 4px 10px;
-                font-size: 12px;
-            }
-
-            .main {
-                display: flex;
-                flex-direction: column;
-                overflow-y: auto;
-                overflow-x: hidden;
-            }
-
-            .sidebar-left {
-                border-right: none;
-                border-bottom: 1px solid var(--border);
-                padding: 10px;
-                order: 2;
-            }
-
-            .center {
-                order: 3;
-            }
-
-            .sidebar-right {
-                border-left: none;
-                border-bottom: 1px solid var(--border);
-                padding: 10px;
-                order: 1;
-            }
-
-            .gauge-svg {
-                width: 200px;
-                height: 120px;
-            }
-
-            .gauge-value-text {
-                font-size: 30px;
-            }
-
-            .speed-display .speed-num {
-                font-size: 48px;
-            }
-
-            .speed-display .gear-badge {
-                font-size: 22px;
-                width: 38px;
-                height: 38px;
-                line-height: 38px;
-            }
-
-            .data-grid {
-                grid-template-columns: 1fr 1fr;
-                gap: 4px;
-            }
-
-            .data-card .value {
-                font-size: 16px;
-            }
-
-            .data-card .label {
-                font-size: 9px;
-            }
-
-            .center-top {
-                padding: 8px;
-                min-height: 500px;
-            }
-
-            .center-bottom {
-                height: 140px;
-            }
-
-            .chart-slot {
-                min-height: 160px;
-            }
-
-            .right-data {
-                grid-template-columns: 1fr 1fr;
-            }
-
-            .right-error-section {
-                grid-template-columns: 1fr 1fr;
-            }
-
-            .indicators {
-                gap: 6px;
-            }
-
-            .ind {
-                width: 30px;
-                height: 30px;
-                font-size: 8px;
-            }
-
-            .ind.on-red-pulse {
-                width: 36px;
-                height: 36px;
-                font-size: 9px;
-            }
-
-            /* Modal responsive */
-            .modal {
-                width: 95vw;
-                max-height: 85vh;
-            }
-
-            .modal-header {
-                padding: 12px 16px;
-            }
-
-            .modal-body {
-                padding: 12px 16px;
-            }
-
-            .modal-footer {
-                padding: 10px 16px;
-            }
-
-            .alert-table {
-                font-size: 11px;
-                display: block;
-                overflow-x: auto;
-            }
-
-            .alert-table input[type="number"] {
-                width: 60px;
-                font-size: 11px;
-                padding: 3px 4px;
-            }
-        }
-
-        @media screen and (max-width: 480px) {
-            header h1 {
-                font-size: 13px;
-            }
-
-            header h1 span {
-                font-size: 10px;
-            }
-
-            .gauge-svg {
-                width: 170px;
-                height: 105px;
-            }
-
-            .gauge-value-text {
-                font-size: 26px;
-            }
-
-            .speed-display .speed-num {
-                font-size: 40px;
-            }
-
-            .data-card .value {
-                font-size: 14px;
-            }
-
-            .data-card {
-                padding: 6px;
-            }
-        }
-
-        /* ===== SESSION RECORDING ===== */
-        .rec-controls {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .rec-mode-toggle {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            background: var(--card-bg);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 3px 4px;
-            font-size: 11px;
-        }
-
-        .rec-mode-btn {
-            padding: 4px 10px;
-            border: none;
-            border-radius: 16px;
-            cursor: pointer;
-            font-size: 11px;
-            font-weight: 600;
-            background: transparent;
-            color: var(--dim);
-            transition: all .2s;
-            font-family: inherit;
-        }
-
-        .rec-mode-btn.active {
-            background: var(--accent);
-            color: #fff;
-        }
-
-        [data-theme="dark"] .rec-mode-btn.active {
-            background: #4caf50;
-        }
-
-        .rec-btn {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 14px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: 600;
-            background: var(--card-bg);
-            color: var(--text);
-            transition: all .2s;
-            font-family: inherit;
-        }
-
-        .rec-btn:hover {
-            background: #e8f5e9;
-            border-color: var(--accent);
-        }
-
-        [data-theme="dark"] .rec-btn:hover {
-            background: #122712;
-        }
-
-        .rec-btn.recording {
-            background: #ffebee;
-            border-color: #f44336;
-            color: #d32f2f;
-        }
-
-        [data-theme="dark"] .rec-btn.recording {
-            background: #2a1010;
-            border-color: #f44336;
-            color: #ef5350;
-        }
-
-        .rec-btn.recording:hover {
-            background: #ffcdd2;
-        }
-
-        [data-theme="dark"] .rec-btn.recording:hover {
-            background: #3a1515;
-        }
-
-        .rec-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background: #f44336;
-            animation: pulseDot 1s ease-in-out infinite;
-        }
-
-        .rec-elapsed {
-            font-family: 'Courier New', monospace;
-            font-size: 13px;
-            font-weight: 700;
-            color: #d32f2f;
-            min-width: 60px;
-            text-align: center;
-        }
-
-        [data-theme="dark"] .rec-elapsed {
-            color: #ef5350;
-        }
-
-        .rec-auto-label {
-            font-size: 11px;
-            color: var(--dim);
-            font-style: italic;
-        }
-
-        /* History button */
-        .history-btn {
-            background: var(--card-bg);
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 6px 14px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 13px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            transition: all .2s;
-            font-weight: 600;
-            font-family: inherit;
-        }
-
-        .history-btn:hover {
-            background: #e0e0e0;
-            border-color: #bbb;
-        }
-
-        [data-theme="dark"] .history-btn:hover {
-            background: #30363d;
-            border-color: #484f58;
-        }
-
-        /* Session history modal */
-        .session-list {
-            list-style: none;
-            max-height: 400px;
-            overflow-y: auto;
-        }
-
-        .session-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 10px 14px;
-            border-bottom: 1px solid var(--border);
-            transition: background .15s;
-            gap: 10px;
-        }
-
-        .session-item:hover {
-            background: var(--card-bg);
-        }
-
-        .session-info {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .session-name {
-            font-weight: 600;
-            font-size: 13px;
-            color: var(--text);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .session-meta {
-            font-size: 11px;
-            color: var(--dim);
-            margin-top: 2px;
-        }
-
-        .session-actions {
-            display: flex;
-            gap: 4px;
-            flex-shrink: 0;
-        }
-
-        .session-action-btn {
-            padding: 4px 10px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--card-bg);
-            color: var(--text);
-            cursor: pointer;
-            font-size: 11px;
-            font-weight: 600;
-            transition: all .15s;
-            font-family: inherit;
-        }
-
-        .session-action-btn:hover {
-            background: #e0e0e0;
-        }
-
-        [data-theme="dark"] .session-action-btn:hover {
-            background: #30363d;
-        }
-
-        .session-action-btn.delete:hover {
-            background: #ffebee;
-            color: #d32f2f;
-            border-color: #f44336;
-        }
-
-        [data-theme="dark"] .session-action-btn.delete:hover {
-            background: #2a1010;
-            color: #ef5350;
-            border-color: #f44336;
-        }
-
-        .session-empty {
-            text-align: center;
-            padding: 40px 20px;
-            color: var(--dim);
-            font-size: 14px;
-        }
-
-        /* Save session dialog */
-        .save-dialog input[type="text"] {
-            width: 100%;
-            padding: 8px 12px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            font-size: 14px;
-            font-family: inherit;
-            background: var(--card-bg);
-            color: var(--text);
-            margin-bottom: 12px;
-        }
-
-        .save-dialog input[type="text"]:focus {
-            outline: none;
-            border-color: var(--accent);
-        }
-
-        .save-dialog label {
-            font-size: 12px;
-            color: var(--dim);
-            display: block;
-            margin-bottom: 4px;
-            font-weight: 600;
-        }
-
-        .save-dialog .save-stats {
-            font-size: 12px;
-            color: var(--dim);
-            background: var(--card-bg);
-            padding: 10px 14px;
-            border-radius: 6px;
-            margin-bottom: 12px;
-        }
-
-        /* Version info */
-        header h1 span.version-link {
-            cursor: pointer;
-            transition: opacity .2s;
-        }
-
-        header h1 span.version-link:hover {
-            opacity: 0.7;
-            text-decoration: underline;
-        }
-
-        .version-history {
-            font-size: 13px;
-            line-height: 1.8;
-        }
-
-        .version-history h3 {
-            font-size: 14px;
-            font-weight: 700;
-            color: var(--accent);
-            margin-top: 16px;
-            margin-bottom: 4px;
-        }
-
-        .version-history h3:first-child {
-            margin-top: 0;
-        }
-
-        .version-history ul {
-            padding-left: 20px;
-            margin: 0;
-        }
-
-        .version-history li {
-            color: var(--text);
-            font-size: 12px;
-            margin-bottom: 2px;
-        }
-
-        /* ===== GOPRO CONTROL PANEL ===== */
-        .gopro-panel {
-            margin-top: 2px;
-            margin-bottom: 4px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            overflow: hidden;
-            background: var(--card-bg);
-            flex-shrink: 0;
-        }
-
-        .gopro-panel-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 6px 10px;
-            background: var(--panel);
-            border-bottom: 1px solid var(--border);
-            cursor: pointer;
-            user-select: none;
-        }
-
-        .gopro-panel-header .panel-title {
-            margin: 0;
-            border: none;
-            padding: 0;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .gopro-panel-header .gopro-toggle-icon {
-            font-size: 11px;
-            color: var(--dim);
-            padding: 2px 4px;
-            border-radius: 4px;
-            transition: background .15s;
-        }
-
-        .gopro-body {
-            padding: 6px;
-        }
-
-        /* GoPro status grid */
-        .gopro-status-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 4px;
-            margin-bottom: 6px;
-        }
-
-        .gopro-status-item {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding: 5px 8px;
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 5px;
-            font-size: 11px;
-            transition: all .3s;
-        }
-
-        .gopro-status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            flex-shrink: 0;
-            background: #bbb;
-            transition: all .3s;
-        }
-
-        .gopro-status-dot.on {
-            background: #4caf50;
-            box-shadow: 0 0 6px #4caf5088;
-        }
-
-        .gopro-status-dot.off {
-            background: #9e9e9e;
-        }
-
-        .gopro-status-dot.recording {
-            background: #f44336;
-            animation: pulseDot 1s ease-in-out infinite;
-        }
-
-        .gopro-status-dot.warning {
-            background: #ff9800;
-            box-shadow: 0 0 6px #ff980088;
-        }
-
-        .gopro-status-label {
-            color: var(--dim);
-            font-size: 10px;
-            font-weight: 600;
-            text-transform: uppercase;
-        }
-
-        .gopro-status-val {
-            font-family: 'Courier New', monospace;
-            font-weight: 700;
-            color: var(--text);
-            font-size: 11px;
-            margin-left: auto;
-        }
-
-        /* GoPro control buttons */
-        .gopro-divider {
-            border: none;
-            border-top: 1px solid var(--border);
-            margin: 6px 0;
-        }
-
-        .gopro-controls {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 4px;
-        }
-
-        .gopro-btn {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            padding: 6px 4px;
-            border: 1px solid var(--border);
-            border-radius: 5px;
-            background: var(--panel);
-            color: var(--text);
-            font-size: 11px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all .2s;
-            font-family: inherit;
-        }
-
-        .gopro-btn:hover {
-            background: #e8f5e9;
-            border-color: var(--accent);
-        }
-
-        [data-theme="dark"] .gopro-btn:hover {
-            background: #122712;
-            border-color: var(--accent);
-        }
-
-        .gopro-btn:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-        }
-
-        .gopro-btn:disabled:hover {
-            background: var(--panel);
-            border-color: var(--border);
-        }
-
-        .gopro-btn.power-on {
-            border-color: #4caf50;
-            color: #2e7d32;
-        }
-
-        .gopro-btn.power-on:hover {
-            background: #e8f5e9;
-        }
-
-        [data-theme="dark"] .gopro-btn.power-on {
-            color: #4caf50;
-        }
-
-        [data-theme="dark"] .gopro-btn.power-on:hover {
-            background: #122712;
-        }
-
-        .gopro-btn.power-off {
-            border-color: #f44336;
-            color: #d32f2f;
-        }
-
-        .gopro-btn.power-off:hover {
-            background: #ffebee;
-        }
-
-        [data-theme="dark"] .gopro-btn.power-off {
-            color: #ef5350;
-        }
-
-        [data-theme="dark"] .gopro-btn.power-off:hover {
-            background: #2a1010;
-        }
-
-        .gopro-btn.rec-start {
-            border-color: #f44336;
-            color: #d32f2f;
-        }
-
-        .gopro-btn.rec-start:hover {
-            background: #ffebee;
-        }
-
-        [data-theme="dark"] .gopro-btn.rec-start {
-            color: #ef5350;
-        }
-
-        [data-theme="dark"] .gopro-btn.rec-start:hover {
-            background: #2a1010;
-        }
-
-        .gopro-btn.rec-stop {
-            border-color: #ff9800;
-            color: #e65100;
-        }
-
-        .gopro-btn.rec-stop:hover {
-            background: #fff3e0;
-        }
-
-        [data-theme="dark"] .gopro-btn.rec-stop {
-            color: #ff9800;
-        }
-
-        [data-theme="dark"] .gopro-btn.rec-stop:hover {
-            background: #2a1f00;
-        }
-
-        .gopro-btn.connect {
-            grid-column: span 2;
-            border-color: #1565c0;
-            color: #1565c0;
-        }
-
-        .gopro-btn.connect:hover {
-            background: #e3f2fd;
-        }
-
-        [data-theme="dark"] .gopro-btn.connect {
-            color: #42a5f5;
-            border-color: #42a5f5;
-        }
-
-        [data-theme="dark"] .gopro-btn.connect:hover {
-            background: #0d1f3a;
-        }
-
-        .gopro-cmd-status {
-            font-size: 10px;
-            color: var(--dim);
-            text-align: center;
-            padding: 3px 0 0 0;
-            min-height: 16px;
-        }
-
-        .gopro-cmd-status.sending {
-            color: #ff9800;
-        }
-
-        .gopro-cmd-status.ok {
-            color: #4caf50;
-        }
-
-        .gopro-cmd-status.error {
-            color: #f44336;
-        }
-
-        /* Settings section in alert modal */
-        .settings-section {
-            margin-bottom: 16px;
-            padding: 12px 14px;
-            background: var(--card-bg);
-            border-radius: 8px;
-            border: 1px solid var(--border);
-        }
-
-        .settings-section-title {
-            font-size: 12px;
-            font-weight: 700;
-            color: var(--accent);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 8px;
-        }
-
-        .settings-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 4px 0;
-            font-size: 13px;
-        }
-
-        .settings-row label {
-            color: var(--text);
-            font-weight: 600;
-            min-width: 100px;
-        }
-
-        .settings-row input[type="number"] {
-            width: 80px;
-            padding: 4px 6px;
-            border: 1px solid var(--border);
-            border-radius: 4px;
-            font-size: 12px;
-            font-family: 'Courier New', monospace;
-            text-align: right;
-            background: var(--panel);
-            color: var(--text);
-            transition: border-color .2s;
-        }
-
-        .settings-row input[type="number"]:focus {
-            outline: none;
-            border-color: var(--accent);
-        }
-
-        .settings-row .settings-unit {
-            color: var(--dim);
-            font-size: 12px;
-        }
-
-        /* ===== リセット式 燃料消費カウンタ (右サイドバー) ===== */
-        .reset-fuel-card {
-            width: 100%;
-            background: var(--card-bg);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 10px 12px;
-            margin-top: 4px;
-            text-align: center;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-        }
-
-        .reset-fuel-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 6px;
-        }
-
-        .reset-fuel-label {
-            font-size: 10px;
-            color: var(--dim);
-            text-transform: uppercase;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-        }
-
-        .reset-fuel-btn {
-            background: var(--panel);
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 3px 9px;
-            border-radius: 5px;
-            font-size: 10px;
-            cursor: pointer;
-            font-weight: 700;
-            transition: all .2s;
-            font-family: inherit;
-        }
-
-        .reset-fuel-btn:hover {
-            background: #ffebee;
-            border-color: #f44336;
-            color: #d32f2f;
-        }
-
-        [data-theme="dark"] .reset-fuel-btn:hover {
-            background: #2a1010;
-            border-color: #f44336;
-            color: #ef5350;
-        }
-
-        .reset-fuel-value {
-            font-size: 34px;
-            font-weight: 800;
-            font-family: 'Courier New', monospace;
-            color: var(--accent2);
-            line-height: 1;
-        }
-
-        .reset-fuel-unit {
-            font-size: 11px;
-            color: var(--dim);
-            margin-top: 2px;
-        }
-
-        .reset-fuel-meta {
-            font-size: 10px;
-            color: var(--dim);
-            margin-top: 4px;
-            font-family: 'Courier New', monospace;
-        }
-
-        /* ===== ACTIVE SUSPENSION SECTION ===== */
-        .suspension-section {
-            margin-top: 4px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            overflow: hidden;
-            background: var(--card-bg);
-            flex-shrink: 0;
-        }
-
-        .suspension-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 4px 8px;
-            background: linear-gradient(135deg, #1a237e11, #311b9211);
-            border-bottom: 1px solid var(--border);
-        }
-
-        [data-theme="dark"] .suspension-header {
-            background: linear-gradient(135deg, #1a237e33, #311b9233);
-        }
-
-        .suspension-header .section-title {
-            font-size: 10px;
-            text-transform: uppercase;
-            color: #5c6bc0;
-            letter-spacing: 1.5px;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        [data-theme="dark"] .suspension-header .section-title {
-            color: #7986cb;
-        }
-
-        .suspension-body {
-            padding: 4px;
-        }
-
-        .suspension-body .data-grid {
-            margin-bottom: 0;
-        }
-
-        /* ===== DUAL ESP CONNECTION STATUS ===== */
-        .conn-status-group {
-            display: flex;
-            gap: 6px;
-            margin-left: auto;
-            flex-wrap: nowrap;
-        }
-
-        .conn-chip {
-            font-size: 11px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 12px;
-            border-radius: 16px;
-            background: #fdecea;
-            border: 1.5px solid #f44336;
-            transition: all .4s;
-            white-space: nowrap;
-        }
-
-        .conn-chip.connected {
-            background: #e8f5e9;
-            border-color: var(--accent);
-        }
-
-        [data-theme="dark"] .conn-chip {
-            background: #2a1515;
-            border-color: #f44336;
-        }
-
-        [data-theme="dark"] .conn-chip.connected {
-            background: #122712;
-            border-color: var(--accent);
-        }
-
-        .conn-chip-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background: #f44336;
-            flex-shrink: 0;
-            animation: pulseDot 1.2s ease-in-out infinite;
-            transition: background .3s;
-        }
-
-        .conn-chip-dot.ok {
-            background: var(--accent);
-            animation: none;
-            box-shadow: 0 0 6px var(--accent);
-        }
-
-        .conn-chip-label {
-            font-size: 9px;
-            font-weight: 700;
-            text-transform: uppercase;
-            color: var(--dim);
-            letter-spacing: 0.5px;
-        }
-
-        .conn-chip-text {
-            font-weight: 600;
-            color: #f44336;
-            transition: color .3s;
-            font-size: 11px;
-        }
-
-        .conn-chip.connected .conn-chip-text {
-            color: var(--accent);
-        }
-
-        .conn-chip.gopro-chip {
-            background: linear-gradient(135deg, #fff3e0, #fce4ec);
-            border-color: #ff6f61;
-            box-shadow: 0 0 0 1px rgba(255, 111, 97, 0.16);
-        }
-
-        .conn-chip.gopro-chip.connected {
-            background: linear-gradient(135deg, #e8f5e9, #f1f8e9);
-            border-color: #2e7d32;
-        }
-
-        [data-theme="dark"] .conn-chip.gopro-chip {
-            background: linear-gradient(135deg, #2f1a14, #2a1520);
-            border-color: #ff8a65;
-        }
-
-        [data-theme="dark"] .conn-chip.gopro-chip.connected {
-            background: linear-gradient(135deg, #122712, #16250f);
-            border-color: #66bb6a;
-        }
-
-        .conn-chip.gopro-chip .conn-chip-dot {
-            background: #ff6f61;
-            box-shadow: 0 0 6px rgba(255, 111, 97, 0.35);
-        }
-
-        .conn-chip.gopro-chip .conn-chip-dot.ok {
-            background: #2e7d32;
-            box-shadow: 0 0 8px rgba(46, 125, 50, 0.45);
-        }
-
-        .conn-chip.gopro-chip .conn-chip-text {
-            color: #d84315;
-        }
-
-        .conn-chip.gopro-chip.connected .conn-chip-text {
-            color: #2e7d32;
-        }
-
-        /* ===== ヘッダータイトル ホバー効果 ===== */
-        header h1 .title-main {
-            transition: color .2s, opacity .2s;
-        }
-
-        header h1 .title-hover {
-            display: none;
-            color: #ff4081;
-            font-weight: 800;
-            text-shadow: 0 0 6px #ff408166;
-        }
-
-        header h1:hover .title-main {
-            display: none;
-        }
-
-        header h1:hover .title-hover {
-            display: inline;
-        }
-
-        [data-theme="dark"] header h1 .title-hover {
-            color: #ff80ab;
-            text-shadow: 0 0 8px #ff80ab88;
-        }
-
-        /* ============================================================
-   ▼ 追記ブロック (v3.4): の直前に貼り付け
-   ①右上 GoPro チップを CAN / SUSP と差別化
-   ②スマホ表示の改善
-   ============================================================ */
-
-        /* ---------- ① GoProチップを一目で区別 ---------- */
-        /* CAN/SUSP = 緑〜赤のアウトライン系、GoPro = オレンジ＆角丸＆📷 で差別化 */
-        .conn-status-group .conn-chip.gopro-chip {
-            border-radius: 10px;
-            /* 角丸を変えて形で区別 */
-            border-width: 2px;
-            padding: 4px 12px 4px 9px;
-            background: #fff;
-            border-color: #ff6f61;
-            box-shadow: 0 2px 6px rgba(255, 111, 97, 0.25);
-        }
-
-        .conn-status-group .conn-chip.gopro-chip::before {
-            content: "📷";
-            /* 先頭にカメラアイコン */
-            font-size: 12px;
-            line-height: 1;
-            margin-right: 1px;
-        }
-
-        .conn-status-group .conn-chip.gopro-chip .conn-chip-label {
-            color: #d84315;
-        }
-
-        .conn-status-group .conn-chip.gopro-chip .conn-chip-dot {
-            background: #ff6f61;
-        }
-
-        /* 接続時は塗りつぶしにして CAN/SUSP(緑) とハッキリ差をつける */
-        .conn-status-group .conn-chip.gopro-chip.connected {
-            background: linear-gradient(135deg, #ff7043, #ff9800);
-            border-color: #ff7043;
-            box-shadow: 0 2px 10px rgba(255, 112, 67, 0.45);
-        }
-
-        .conn-status-group .conn-chip.gopro-chip.connected .conn-chip-label,
-        .conn-status-group .conn-chip.gopro-chip.connected .conn-chip-text {
-            color: #fff;
-        }
-
-        .conn-status-group .conn-chip.gopro-chip.connected .conn-chip-dot.ok {
-            background: #fff;
-            box-shadow: 0 0 8px #fff;
-        }
-
-        /* ダークモード用 */
-        [data-theme="dark"] .conn-status-group .conn-chip.gopro-chip {
-            background: #2a1712;
-            border-color: #ff8a65;
-        }
-
-        [data-theme="dark"] .conn-status-group .conn-chip.gopro-chip.connected {
-            background: linear-gradient(135deg, #ff7043, #f57c00);
-            border-color: #ff8a65;
-        }
-
-        /* ---------- ② スマホ表示の改善 ---------- */
-        @media screen and (max-width: 900px) {
-
-            /* ヘッダー要素が重ならないよう折り返し */
-            header {
-                flex-wrap: wrap;
-                row-gap: 6px;
-            }
-
-            .header-right {
-                width: 100%;
-                margin-left: 0;
-                justify-content: flex-start;
-                row-gap: 8px;
-            }
-
-            /* 接続チップ(CAN/SUSP/GoPro)がはみ出さないよう折り返して均等配置 */
-            .conn-status-group {
-                flex-wrap: wrap;
-                /* ← 元は nowrap ではみ出していた */
-                width: 100%;
-                margin-left: 0;
-                gap: 6px;
-            }
-
-            .conn-status-group .conn-chip {
-                flex: 1 1 auto;
-                min-width: 92px;
-                justify-content: center;
-                padding: 5px 8px;
-            }
-
-            /* 記録コントロールも折り返して押しやすく */
-            .rec-controls {
-                flex-wrap: wrap;
-                gap: 6px;
-            }
-        }
-
-        @media screen and (max-width: 480px) {
-
-            /* 極小画面ではチップを1行1個で見やすく */
-            .conn-status-group .conn-chip {
-                flex: 1 1 100%;
-            }
-
-            .rec-controls {
-                justify-content: center;
-            }
-
-            .header-right {
-                gap: 6px;
-            }
-        }
-
-        /* ============================================================
-           ▼ APPLE DESIGN LAYER (デザイン規則適用)
-           §1 応答  §4 スプリング  §7 空間的整合  §12 マテリアル
-           §14 アクセシビリティ  §15 タイポグラフィ
-           ============================================================ */
-
-        /* --- §1 応答: すべての操作要素は押下(pointer-down)で即フィードバック --- */
-        button,
-        .header-btn,
-        #alertSettingsBtn,
-        .history-btn,
-        .rec-btn,
-        .rec-mode-btn,
-        .gopro-btn,
-        .session-action-btn,
-        .reset-fuel-btn,
-        .modal-footer button,
-        .modal-close {
-            transition: transform var(--resp-fast) var(--spring),
-                        background var(--resp) var(--spring),
-                        border-color var(--resp) var(--spring),
-                        box-shadow var(--resp) var(--spring),
-                        color var(--resp) var(--spring);
-            -webkit-tap-highlight-color: transparent;
-            touch-action: manipulation;
-        }
-        /* 押した瞬間に沈む — 離す(click)を待たない */
-        button:active,
-        .header-btn:active,
-        #alertSettingsBtn:active,
-        .history-btn:active,
-        .gopro-btn:not(:disabled):active,
-        .session-action-btn:active,
-        .reset-fuel-btn:active,
-        .rec-btn:active,
-        .modal-footer button:active {
-            transform: scale(0.96);
-        }
-        .rec-mode-btn:active { transform: scale(0.94); }
-        .modal-close:active { transform: scale(0.9); }
-        /* ホバーで軽く浮く（クラフト感・深度のヒント §12） */
-        .header-btn:hover,
-        #alertSettingsBtn:hover,
-        .history-btn:hover {
-            box-shadow: var(--elev-1);
-        }
-        .gopro-btn:not(:disabled):hover,
-        .session-action-btn:hover {
-            box-shadow: var(--elev-1);
-        }
-        /* 主ボタン(保存)は押下フィードバック＋わずかな浮き */
-        .btn-save:hover { box-shadow: var(--elev-2); }
-
-        /* --- §15 タイポグラフィ: 大きな数字は負トラッキング＆タイトなleading --- */
-        .gauge-value-text,
-        .speed-display .speed-num,
-        .reset-fuel-value {
-            letter-spacing: -0.03em;
-            line-height: 1;
-            font-variant-numeric: tabular-nums;
-            font-feature-settings: "tnum" 1;
-        }
-        /* データカードの数値: 大きく・軽く・等幅数字のsans。情報を主役に(§15) */
-        .data-card .value {
-            font-family: -apple-system, "SF Pro Display", "Helvetica Neue",
-                         "Segoe UI", "Noto Sans JP", sans-serif;
-            font-size: 19px;
-            font-weight: 500;          /* 700→500 軽く */
-            letter-spacing: -0.02em;
-            line-height: 1.05;
-            font-variant-numeric: tabular-nums;
-            font-feature-settings: "tnum" 1;
-            margin-top: 1px;
-        }
-        /* ラベルは思い切り小さく淡く → 数値との階層を明確化(§15) */
-        .data-card .label {
-            font-size: 9px;
-            font-weight: 600;
-            letter-spacing: 0.04em;
-            opacity: 0.75;
-        }
-        .data-card .unit {
-            font-size: 9px;
-            opacity: 0.7;
-        }
-        /* エラーカードの巨大数字も軽量sansに揃える */
-        .data-card.error-card .value {
-            font-family: -apple-system, "SF Pro Display", "Helvetica Neue",
-                         "Segoe UI", sans-serif;
-            font-weight: 600;
-            letter-spacing: -0.02em;
-        }
-        .gopro-status-label,
-        .reset-fuel-label {
-            letter-spacing: 0.02em;
-        }
-        /* カードの角丸を少し大きくして柔らかく(§クラフト) */
-        .data-card {
-            border-radius: 10px;
-            padding: 6px 6px;
-        }
-
-        /* --- §12 深度: カードの影を階層化（軽いelevation） --- */
-        .data-card {
-            box-shadow: var(--elev-1);
-        }
-
-        /* --- §12 マテリアル: モーダルのscrim(背景暗転)をぼかし付きに --- */
-        .modal-overlay {
-            background: rgba(0, 0, 0, 0.4);
-            backdrop-filter: blur(6px) saturate(120%);
-            -webkit-backdrop-filter: blur(6px) saturate(120%);
-            /* scrim自体もふわっと（§12 materialize） */
-            opacity: 0;
-            transition: opacity var(--resp) var(--spring);
-        }
-        .modal-overlay.open {
-            opacity: 1;
-        }
-        /* --- §12/§7 モーダル本体: マテリアライズ（scale+ぼかし）で"到着"を表現 --- */
-        .modal {
-            box-shadow: var(--elev-3);
-            transform: scale(0.92);
-            opacity: 0;
-            transform-origin: center center;
-            transition: transform var(--resp) var(--spring-bounce),
-                        opacity var(--resp) var(--spring);
-            will-change: transform, opacity;
-        }
-        .modal-overlay.open .modal {
-            transform: scale(1);
-            opacity: 1;
-        }
-        /* モーダルヘッダー/フッターも半透明マテリアルに */
-        .modal-header,
-        .modal-footer {
-            background: var(--material-strong);
-            backdrop-filter: blur(12px) saturate(160%);
-            -webkit-backdrop-filter: blur(12px) saturate(160%);
-        }
-
-        /* --- §4 主要トランジションをスプリング曲線に統一 --- */
-        #connStatus,
-        .conn-chip,
-        .data-card,
-        .gopro-status-item,
-        .ind,
-        .gopro-status-dot {
-            transition-timing-function: var(--spring);
-        }
-
-        /* --- §14 アクセシビリティ: モーション低減 --- */
-        @media (prefers-reduced-motion: reduce) {
-            *,
-            *::before,
-            *::after {
-                animation-duration: 0.001ms !important;
-                animation-iteration-count: 1 !important;
-                transition-duration: 120ms !important;
-                scroll-behavior: auto !important;
-            }
-            /* スプリングのオーバーシュートは無効化しクロスフェード相当に */
-            .modal {
-                transition: opacity 160ms ease !important;
-                transform: none !important;
-            }
-            .modal-overlay.open .modal {
-                transform: none !important;
-            }
-            button:active,
-            .rec-mode-btn:active,
-            .modal-close:active {
-                transform: none !important;
-            }
-        }
-
-        /* --- §14 透明度低減: すりガラスをソリッド寄りに --- */
-        @media (prefers-reduced-transparency: reduce) {
-            header,
-            .modal-header,
-            .modal-footer {
-                background: var(--header-bg);
-                backdrop-filter: none;
-                -webkit-backdrop-filter: none;
-            }
-            .modal-overlay {
-                background: rgba(0, 0, 0, 0.55);
-                backdrop-filter: none;
-                -webkit-backdrop-filter: none;
-            }
-        }
-
-        /* --- §14 コントラスト強調: 境界を明確に --- */
-        @media (prefers-contrast: more) {
-            .data-card,
-            .conn-chip,
-            .gopro-status-item,
-            .modal {
-                border-width: 2px;
-            }
-            .data-card .label,
-            .gopro-status-label {
-                color: var(--text);
-            }
-        }
+:root {
+    color-scheme: dark;
+    --bg: #0c0e11;
+    --panel: #15181d;
+    --surface: #1b1f25;
+    --border: #333840;
+    --rule: #292e35;
+    --text: #f1f3f6;
+    --dim: #a9afb9;
+    --muted: #858d99;
+    --blue: #77b3fb;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font: 14px/1.4 system-ui, "Noto Sans JP", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+button, input, select { color: inherit; font: inherit; }
+button, select { cursor: pointer; }
+button, select, input {
+    border: 1px solid var(--border); border-radius: 3px;
+    background-color: #23272d; padding: 5px 10px;
+}
+button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+button:hover, select:hover { background-color: #30353d; }
+button:disabled { opacity: .45; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+select {
+    appearance: none; padding-right: 25px; background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6' viewBox='0 0 9 6'%3E%3Cpath d='m1 1 3.5 3.5L8 1' stroke='%23b0b7c0' fill='none'/%3E%3C/svg%3E");
+}
+header { min-height: 49px; background: #191c21; border-bottom: 1px solid var(--border); padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.links, .actions, .rec-controls, .rec-mode-toggle, .conn-chip { display:flex; align-items:center; }
+.links { gap: 15px; }
+.conn-chip { gap: 7px; font: 12px var(--mono); }
+.conn-chip + .conn-chip { border-left: 1px solid var(--border); padding-left: 15px; }
+.conn-chip i { width: 7px; height: 7px; border-radius:50%; background:#777e87; }
+.conn-chip i.ok { background: #61d89c; }
+.conn-chip.connected span { color:#87dab3; }
+.conn-chip strong { font-size: 13px; letter-spacing:.04em; }
+.conn-chip span { color: var(--dim); font: 12px system-ui,sans-serif; }
+.actions, .rec-controls { gap: 8px; }
+.actions button, .section-head button { font-size: 12px; height:30px; }
+.rec-controls { border-right:1px solid var(--border); padding-right:11px; }
+.rec-mode-toggle { border:1px solid var(--border); border-radius:3px; padding:2px; background:#101216; }
+.rec-mode-toggle button { background: transparent; border:0; height:24px; padding:0 9px; color:var(--dim); }
+.rec-mode-toggle .active { background:#343a42; color:white; }
+#recBtn { font-weight:600; }
+#recBtn::before, .rec-dot { content:""; width:7px; height:7px; background:#f07b78; border-radius:50%; }
+#recBtn.recording::before { display:none; }
+#recElapsed, #recAutoLabel { font:12px var(--mono); }
+main { height:calc(100dvh - 49px); min-height:730px; padding:10px; display:grid; grid-template-columns:minmax(250px, 1.03fr) minmax(440px, 2.42fr) minmax(246px,.99fr); gap:9px; }
+.panel { background:var(--panel); border:1px solid var(--border); border-radius:3px; min-width:0; overflow:hidden; }
+h2,h3 { margin:0; }
+.panel > h2, .section-head { height:42px; padding:0 14px; display:flex; align-items:center; border-bottom:1px solid var(--border); background:#1d2026; }
+h2 { font-size:15px; font-weight:650; letter-spacing:.045em; }
+.section-head { justify-content:space-between; gap:8px; }
+.section-head button { height:24px; padding:1px 9px; }
+.channels { display:flex; flex-direction:column; }
+.channel-group { display:flex; flex-direction:column; min-height:0; }
+.channel-group:nth-child(2) { flex:4.5; } .channel-group:nth-child(3), .channel-group:nth-child(4) { flex:3.5; }
+.channel-group:nth-child(5) { flex:1.5; } .channel-group:nth-child(6) { flex:3.5; }
+.channel-group h3 { font-size:11px; font-weight:600; color:#b6bdc7; letter-spacing:.09em; background:#1b1f25; border-block:1px solid var(--rule); padding:3px 12px; }
+.channel-group:first-of-type h3 { border-top:0; }
+.metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); flex:1; }
+.metric { display:flex; flex-direction:column; justify-content:center; gap:1px; min-width:0; padding:3px 12px; border-bottom:1px solid var(--rule); }
+.metric:nth-child(odd) { border-right:1px solid var(--rule); }
+.metric:nth-last-child(-n+2):nth-child(odd), .metric:last-child { border-bottom:0; }
+.metric .label { font-size:clamp(11px,.76vw,14px); color:var(--dim); line-height:1.25; }
+.reading { display:flex; align-items:baseline; gap:7px; font-family:var(--mono); }
+.reading b { line-height:1.05; font-size:clamp(18px,1.5vw,29px); font-weight:550; letter-spacing:-.025em; }
+small,.range { color:var(--muted); font-size:12px; }
+.alert-warn { background:#513b1e; box-shadow:inset 3px 0 #edb461; }
+.alert-danger,.has-error { background:#552a2f; box-shadow:inset 3px 0 #ec717b; }
+.range { display:flex; align-items:center; gap:8px; }
+.range select { padding-block:3px; color:var(--text); font:12px var(--mono); }
+.trends { display:flex; flex-direction:column; }
+.chart-stack { display:grid; grid-template-rows:repeat(4,minmax(0,1fr)); flex:1; min-height:0; }
+.plot { display:flex; flex-direction:column; min-height:0; padding:12px 14px 8px; }
+.plot + .plot { border-top:1px solid var(--border); }
+.plot-head { display:flex; align-items:center; justify-content:space-between; min-height:25px; gap:6px; margin-bottom:8px; }
+.chart-select { padding:2px 19px 2px 0; background-color:transparent; background-position:right 2px center; border-color:transparent; font-size:14px; font-weight:600; }
+option { background:var(--surface); }
+.legend { display:flex; gap:12px; flex-wrap:wrap; justify-content:flex-end; }
+.legend span { display:inline-flex; align-items:center; gap:5px; color:#bec4cc; font-size:12px; }
+.legend i { width:14px; height:2px; }
+.chart-wrap { position:relative; flex:1; min-height:0; }
+aside { min-height:0; display:flex; flex-direction:column; gap:9px; }
+.dial { display:flex; justify-content:center; padding:10px 8px 0; }
+.dial svg { width:100%; height:clamp(132px,19.5vh,232px); }
+.dial path { fill:none; }
+.rim,.tick { stroke:#68717e; stroke-width:1; }
+.major { stroke:#acb4c0; stroke-width:1.6; }
+.gauge-track,.gauge-line { stroke-width:9; stroke:#353c46; }
+.gauge-line { stroke:var(--blue); }
+.dial text { font-family:var(--mono); fill:var(--dim); text-anchor:middle; }
+.dial-tick { font-size:12px; dominant-baseline:middle; }
+.dial-unit,.dial-rpm { font-size:12px; }
+#dialValue { fill:#f4f6fa; font-size:41px; font-weight:600; }
+.indicators { display:flex; justify-content:space-between; margin:0 12px 10px; gap:4px; }
+.ind { flex:1; text-align:center; font:11px/23px var(--mono); color:var(--muted); border:1px solid var(--border); border-radius:2px; }
+.ind.on-green { color:#8fdbaf; border-color:#395846; }
+.ind.on-red,.ind.on-red-pulse { color:#ff9996; border-color:#804145; }
+.ind.on-yellow { color:#f4c584; border-color:#7c6549; }
+.fuel-body { display:flex; align-items:baseline; gap:7px; padding:12px 14px; }
+.fuel-body b { font:600 31px var(--mono); }
+#resetFuelMeta { margin-left:auto; font-size:11px; color:var(--dim); }
+.info-table,.alert-table { width:100%; border-collapse:collapse; }
+.info-table td { padding:6px 13px; font-size:12px; }
+.info-table tr+tr { border-top:1px solid var(--rule); }
+.info-table td:first-child { color:var(--dim); }
+.info-table td:last-child { font:13px var(--mono),sans-serif; text-align:right; }
+.log { display:flex; flex-direction:column; flex:1; min-height:100px; }
+#logArea { overflow:auto; flex:1; scrollbar-width:thin; }
+.log-entry { border-bottom:1px solid var(--rule); padding:8px 12px; color:#c4cad3; font:12px/1.55 var(--mono),sans-serif; overflow-wrap:anywhere; }
+.ts { display:block; color:#8c96a3; font:11px/1.5 var(--mono); }
+.modal-overlay { position:fixed; inset:0; z-index:5; display:none; background:#000a; align-items:center; justify-content:center; }
+.modal-overlay.open { display:flex; }
+.modal { background:var(--panel); border:1px solid #454c57; border-radius:4px; width:min(760px,95vw); max-width:96vw; max-height:90dvh; display:flex; flex-direction:column; }
+.modal-header,.modal-footer { display:flex; align-items:center; padding:10px 15px; background:var(--surface); gap:10px; }
+.modal-header { justify-content:space-between; border-bottom:1px solid var(--border); }
+.modal-close { border:0; background:transparent; }
+.modal-footer { justify-content:flex-end; border-top:1px solid var(--border); }
+.modal-body { overflow:auto; padding:14px; }
+.modal-body input { background:var(--bg); }
+.alert-info,.session-meta,.param-unit { color:var(--dim); font-size:12px; }
+.alert-table { margin:12px 0; font-size:12px; }
+.alert-table td,.alert-table th { padding:5px; text-align:left; border-bottom:1px solid var(--rule); }
+.alert-table th { color:var(--dim)!important; background:var(--surface)!important; }
+.alert-table input[type=number] { width:76px; }
+.param-unit { margin-left:3px; }
+details { border-top:1px solid var(--border); padding:10px 0; }
+summary { cursor:pointer; font-weight:600; }
+.config-inputs>div,.session-item,.session-actions { display:flex; align-items:center; gap:8px; margin:8px 0; }
+.gopro-status-grid { display:grid; grid-template-columns:1fr 1fr; gap:3px 15px; }
+.gopro-status-item { display:flex; justify-content:space-between; border-bottom:1px solid var(--rule); padding:4px; }
+.gopro-controls { display:flex; flex-wrap:wrap; gap:4px; }
+.save-dialog { display:grid; gap:8px; } .session-list { padding:0; } .session-item { justify-content:space-between; border-bottom:1px solid var(--rule); }
+@media (min-height:980px) { .channel-group h3 { padding-block:5px; font-size:12px; } .info-table td { padding-block:9px; font-size:13px; } .plot { padding:15px 18px 12px; } }
+@media (max-width:980px) {
+    header { flex-wrap:wrap; } .actions { flex-wrap:wrap; } main { height:auto; min-height:0; grid-template-columns:minmax(230px,.85fr) minmax(370px,1.6fr); } aside { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; } .metric { min-height:44px; } #logArea { max-height:220px; }
+}
+@media (max-width:650px) {
+    header { padding:8px; } .links { gap:8px; } .conn-chip + .conn-chip { padding-left:8px; } main { display:flex; flex-direction:column; padding:6px; } .chart-stack { height:850px; flex:auto; } aside { display:flex; } .log { min-height:160px; } .modal-body { padding:8px; } .alert-table input[type=number] { width:54px; }
+}
+
+.modal-footer .version { margin-right:auto; color:var(--dim); }
+.legend small { border-left:1px solid var(--border); padding-left:8px; color:#b9c0ca; font:12px var(--mono); }
+.sample-state { color:var(--muted); font-size:12px; font-weight:400; letter-spacing:0; margin-left:auto; }
     </style>
-
+</head>
 <body>
-
-    <!-- HEADER -->
-    <header>
-        <h1><span class="title-main">テレメトリー</span><span class="title-hover">たけちゃんセンサー💘</span><span class="version-link"
-                onclick="openVersionModal()" title="バージョン情報・更新履歴">v3.5</span></h1>
-        <div class="header-right">
-            <!-- Recording Controls -->
-            <div class="rec-controls">
-                <div class="rec-mode-toggle">
-                    <button class="rec-mode-btn active" id="recModeManual" onclick="setRecMode('manual')"
-                        title="手動: ボタンで開始/停止">手動</button>
-                    <button class="rec-mode-btn" id="recModeAuto" onclick="setRecMode('auto')"
-                        title="自動: エンジン稼働で自動記録">自動</button>
-                </div>
-                <button class="rec-btn" id="recBtn" onclick="toggleRecording()" title="記録開始">REC 記録</button>
-                <span class="rec-elapsed" id="recElapsed" style="display:none">00:00</span>
-                <span class="rec-auto-label" id="recAutoLabel" style="display:none"></span>
-            </div>
-            <button class="history-btn" onclick="openHistoryModal()">走行履歴</button>
-            <button class="header-btn" id="darkModeBtn" onclick="toggleDarkMode()" title="ダークモード切替 (D)">🌙</button>
-            <button class="header-btn" id="fullscreenBtn" onclick="toggleFullscreen()" title="フルスクリーン切替 (F)"><svg
-                    width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <path
-                        d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
-                </svg></button>
-            <button id="alertSettingsBtn" onclick="openAlertModal()">⚙ 設定</button>
-            <div class="conn-status-group">
-                <div class="conn-chip" id="connChipCan">
-                    <div class="conn-chip-dot" id="connDotCan"></div>
-                    <span class="conn-chip-label">CAN</span>
-                    <span class="conn-chip-text" id="connTextCan">未接続</span>
-                </div>
-                <div class="conn-chip" id="connChipSusp">
-                    <div class="conn-chip-dot" id="connDotSusp"></div>
-                    <span class="conn-chip-label">SUSP</span>
-                    <span class="conn-chip-text" id="connTextSusp">未接続</span>
-                </div>
-                <div class="conn-chip gopro-chip" id="connChipGopro">
-                    <div class="conn-chip-dot" id="connDotGopro"></div>
-                    <span class="conn-chip-label">GoPro</span>
-                    <span class="conn-chip-text" id="connTextGopro">未接続</span>
-                </div>
-            </div>
+<header>
+    <div class="links">
+        <div class="conn-chip" id="connChipCan">
+            <i id="connDotCan"></i>
+            <strong>CAN</strong>
+            <span id="connTextCan">未接続</span>
         </div>
-    </header>
-
-    <!-- ALERT SETTINGS MODAL -->
-    <div class="modal-overlay" id="alertModal">
-        <div class="modal">
-            <div class="modal-header">
-                <h2>設定</h2>
-                <button class="modal-close" onclick="closeAlertModal()">✕</button>
+        <div class="conn-chip" id="connChipSusp">
+            <i id="connDotSusp"></i>
+            <strong>SUSP</strong>
+            <span id="connTextSusp">未接続</span>
+        </div>
+        <div class="conn-chip" id="connChipGopro">
+            <i id="connDotGopro"></i>
+            <strong>GoPro</strong>
+            <span id="connTextGopro">未接続</span>
+        </div>
+    </div>
+    <div class="actions">
+        <div class="rec-controls">
+            <div class="rec-mode-toggle">
+                <button class="rec-mode-btn active" id="recModeManual" onclick="setRecMode('manual')" title="手動: ボタンで開始/停止">手動</button>
+                <button class="rec-mode-btn" id="recModeAuto" onclick="setRecMode('auto')" title="自動: エンジン稼働で自動記録">自動</button>
             </div>
-            <div class="modal-body">
+            <button class="rec-btn" id="recBtn" onclick="toggleRecording()" title="記録開始">記録開始</button>
+            <span class="rec-elapsed" id="recElapsed" style="display:none">00:00</span>
+            <span class="rec-auto-label" id="recAutoLabel" style="display:none"></span>
+        </div>
+        <button onclick="openHistoryModal()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6v5h5M3.8 10a8.4 8.4 0 1 1 .8 6"></path>
+                <path d="M12 7v5l3 2"></path>
+            </svg>走行履歴</button>
+        <button onclick="openAlertModal()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h6m5 0h7M3 12h11m5 0h2M3 18h2m5 0h11"></path>
+                <circle cx="11" cy="6" r="2"></circle>
+                <circle cx="16" cy="12" r="2"></circle>
+                <circle cx="7" cy="18" r="2"></circle>
+            </svg>設定</button>
+        <button id="fullscreenBtn" onclick="toggleFullscreen()" aria-label="全画面切替" title="全画面切替 (F)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"></path>
+            </svg>
+        </button>
+    </div>
+</header>
 
-                <!-- アラート設定セクション -->
-                <div class="alert-info">
-                    <strong>アラート設定：</strong>各パラメータの下限・上限を設定してください。値がしきい値を超えると、データカードが<span
-                        style="color:#ff9800;font-weight:700;">オレンジ</span>（注意）→ <span
-                        style="color:#d32f2f;font-weight:700;">赤</span>（危険）に変化します。<br>
+
+<div class="modal-overlay" id="alertModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2>設定</h2>
+            <button class="modal-close" onclick="closeAlertModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <!-- アラート設定セクション -->
+            <div class="alert-info">
+                <strong>アラート設定：</strong>各パラメータの下限・上限を設定してください。値がしきい値を超えると、データカードが<span style="color:#ff9800;font-weight:700;">オレンジ</span>（注意）→ <span style="color:#d32f2f;font-weight:700;">赤</span>（危険）に変化します。<br>
                     空欄にすると、そのしきい値は無効になります。有効チェックでアラート全体のON/OFFを切替できます。
                 </div>
-                <table class="alert-table">
-                    <thead>
-                        <tr>
-                            <th>有効</th>
-                            <th>パラメータ</th>
-                            <th style="color:#e65100;background:#fff3e0;border-bottom-color:#ff9800;">▼ 下限 <span
-                                    style="color:#ff9800;">⚠注意</span></th>
-                            <th style="color:#c62828;background:#ffebee;border-bottom-color:#f44336;">▼ 下限 <span
-                                    style="color:#d32f2f;">🔴危険</span></th>
-                            <th style="color:#e65100;background:#fff3e0;border-bottom-color:#ff9800;">▲ 上限 <span
-                                    style="color:#ff9800;">⚠注意</span></th>
-                            <th style="color:#c62828;background:#ffebee;border-bottom-color:#f44336;">▲ 上限 <span
-                                    style="color:#d32f2f;">🔴危険</span></th>
-                        </tr>
-                    </thead>
-                    <tbody id="alertTableBody">
-                        <!-- Populated by JS -->
-                    </tbody>
-                </table>
-            </div>
-            <div class="modal-footer">
-                <button class="btn-reset" onclick="resetAlertDefaults()">初期値に戻す</button>
-                <button class="btn-save" onclick="saveAlertSettings()">保存して閉じる</button>
-            </div>
+            <table class="alert-table">
+                <thead>
+                    <tr>
+                        <th>有効</th>
+                        <th>パラメータ</th>
+                        <th style="color:#e65100;background:#fff3e0;border-bottom-color:#ff9800;">▼ 下限 <span style="color:#ff9800;">⚠注意</span>
+                        </th>
+                        <th style="color:#c62828;background:#ffebee;border-bottom-color:#f44336;">▼ 下限 <span style="color:#d32f2f;">🔴危険</span>
+                        </th>
+                        <th style="color:#e65100;background:#fff3e0;border-bottom-color:#ff9800;">▲ 上限 <span style="color:#ff9800;">⚠注意</span>
+                        </th>
+                        <th style="color:#c62828;background:#ffebee;border-bottom-color:#f44336;">▲ 上限 <span style="color:#d32f2f;">🔴危険</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="alertTableBody">
+                    <!-- Populated by JS -->
+                </tbody>
+            </table>
+            <details>
+                <summary>サスペンション設定</summary>
+                <div class="config-inputs">
+                    <div>
+                        <label for="servoHomeInput">イニシャル（step）</label>
+                        <input id="servoHomeInput" type="number" min="-31" max="30" step="1" value="0" style="width:86px;padding:3px 5px;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text);font-family:'Courier New',monospace;text-align:right;">
+                        <button onclick="sendServoHomeUs()" style="padding:4px 10px;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text);cursor:pointer;font-size:11px;font-weight:700;">送信</button>
+                        <small id="dServoHomeSetStatus"></small>
+                    </div>
+                    <div>
+                        <label for="servoPushInput">ボタン押し後（step）</label>
+                        <input id="servoPushInput" type="number" min="-31" max="30" step="1" value="2" style="width:86px;padding:3px 5px;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text);font-family:'Courier New',monospace;text-align:right;">
+                        <button onclick="sendServoPushUs()" style="padding:4px 10px;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text);cursor:pointer;font-size:11px;font-weight:700;">送信</button>
+                        <small id="dServoPushSetStatus"></small>
+                    </div>
+                </div>
+            </details>
+            <details>
+                <summary>GoPro 制御</summary>
+                <!-- ★ 自動モードトグル -->
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;margin-bottom:6px;background:var(--panel);border:1px solid var(--border);border-radius:5px;">
+                    <span style="font-size:11px;font-weight:600;color:var(--text);"> 制御モード</span>
+                    <div class="rec-mode-toggle" style="margin:0;">
+                        <button class="rec-mode-btn active" id="goproModeManualBtn" onclick="setGoProMode('manual')">手動</button>
+                        <button class="rec-mode-btn" id="goproModeAutoBtn" onclick="setGoProMode('auto')">自動</button>
+                    </div>
+                </div>
+                <div id="goproAutoStatus" style="font-size:10px;color:var(--dim);text-align:center;padding:0 0 6px 0;display:none;">
+                        自動モード: エンジン稼働で録画開始/停止
+                    </div>
+                <!-- Status Grid -->
+                <div class="gopro-status-grid">
+                    <div class="gopro-status-item">
+                        <div class="gopro-status-dot off" id="goproPowerDot"></div>
+                        <span class="gopro-status-label">電源</span>
+                        <span class="gopro-status-val" id="goproPowerVal">—</span>
+                    </div>
+                    <div class="gopro-status-item">
+                        <div class="gopro-status-dot off" id="goproConnDot"></div>
+                        <span class="gopro-status-label">接続</span>
+                        <span class="gopro-status-val" id="goproConnVal">未接続</span>
+                    </div>
+                    <div class="gopro-status-item">
+                        <div class="gopro-status-dot off" id="goproBattDot"></div>
+                        <span class="gopro-status-label"> バッテリ</span>
+                        <span class="gopro-status-val" id="goproBattVal">—</span>
+                    </div>
+                    <div class="gopro-status-item">
+                        <div class="gopro-status-dot off" id="goproChargeDot"></div>
+                        <span class="gopro-status-label">充電</span>
+                        <span class="gopro-status-val" id="goproChargeVal">—</span>
+                    </div>
+                    <div class="gopro-status-item">
+                        <div class="gopro-status-dot off" id="goproRecDot"></div>
+                        <span class="gopro-status-label"> 録画</span>
+                        <span class="gopro-status-val" id="goproRecVal">—</span>
+                    </div>
+                    <div class="gopro-status-item">
+                        <div class="gopro-status-dot off" id="goproRecTimeDot"></div>
+                        <span class="gopro-status-label">経過</span>
+                        <span class="gopro-status-val" id="goproRecTimeVal">—</span>
+                    </div>
+                    <div class="gopro-status-item">
+                        <div class="gopro-status-dot off" id="goproTempDot"></div>
+                        <span class="gopro-status-label"> 温度</span>
+                        <span class="gopro-status-val" id="goproTempVal">—</span>
+                    </div>
+                    <div class="gopro-status-item">
+                        <div class="gopro-status-dot off" id="goproSdDot"></div>
+                        <span class="gopro-status-label"> SD残</span>
+                        <span class="gopro-status-val" id="goproSdVal">—</span>
+                    </div>
+                </div>
+                <hr class="gopro-divider">
+                <!-- Control Buttons -->
+                <div class="gopro-controls">
+                    <button class="gopro-btn power-on" id="goproPowerOnBtn" onclick="sendGoProCmd('power_on')" title="GoPro電源ON (Wake)"> 電源ON</button>
+                    <button class="gopro-btn power-off" id="goproPowerOffBtn" onclick="sendGoProCmd('power_off')" title="GoPro電源OFF (Sleep)"> 電源OFF</button>
+                    <button class="gopro-btn rec-start" id="goproRecStartBtn" onclick="sendGoProCmd('rec_start')" title="録画開始"> 録画開始</button>
+                    <button class="gopro-btn rec-stop" id="goproRecStopBtn" onclick="sendGoProCmd('rec_stop')" title="録画停止">
+                            録画停止</button>
+                    <button class="gopro-btn connect" id="goproConnBtn" onclick="sendGoProCmd('scan_connect')" title="スキャン＆接続"> スキャン＆接続</button>
+                </div>
+                <div class="gopro-cmd-status" id="goproCmdStatus"></div>
+            </details>
+        </div>
+        <div class="modal-footer">
+            <button class="version" onclick="openVersionModal()">v3.5</button>
+            <button class="btn-reset" onclick="resetAlertDefaults()">初期値に戻す</button>
+            <button class="btn-save" onclick="saveAlertSettings()">保存して閉じる</button>
         </div>
     </div>
+</div>
 
-    <!-- SESSION HISTORY MODAL -->
-    <div class="modal-overlay" id="historyModal">
-        <div class="modal" style="width:640px;">
-            <div class="modal-header">
-                <h2>走行履歴</h2>
-                <button class="modal-close" onclick="closeHistoryModal()">✕</button>
+
+
+<!-- SESSION HISTORY MODAL -->
+
+
+<div class="modal-overlay" id="historyModal">
+    <div class="modal" style="width:640px;">
+        <div class="modal-header">
+            <h2>走行履歴</h2>
+            <button class="modal-close" onclick="closeHistoryModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div id="sessionListContainer">
+                <div class="session-empty">記録された走行セッションはありません</div>
             </div>
-            <div class="modal-body">
-                <div id="sessionListContainer">
-                    <div class="session-empty">記録された走行セッションはありません</div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-reset" onclick="clearAllSessions()">全履歴を削除</button>
+            <button class="btn-save" onclick="closeHistoryModal()">閉じる</button>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- SESSION SAVE MODAL -->
+
+
+<div class="modal-overlay" id="saveSessionModal">
+    <div class="modal" style="width:440px;">
+        <div class="modal-header">
+            <h2>セッション保存</h2>
+            <button class="modal-close" onclick="closeSaveModal()">✕</button>
+        </div>
+        <div class="modal-body save-dialog">
+            <div class="save-stats" id="saveStats"></div>
+            <label>セッション名</label>
+            <input type="text" id="sessionNameInput" placeholder="テスト走行 等">
+            <label>メモ（任意）</label>
+            <input type="text" id="sessionMemoInput" placeholder="自由記入">
+        </div>
+        <div class="modal-footer">
+            <button class="btn-reset" onclick="discardRecording()">破棄</button>
+            <button class="btn-save" onclick="confirmSaveSession()">保存</button>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- VERSION INFO MODAL -->
+
+
+<div class="modal-overlay" id="versionModal">
+    <div class="modal" style="width:480px;">
+        <div class="modal-header">
+            <h2>バージョン情報</h2>
+            <button class="modal-close" onclick="closeVersionModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="version-history">
+                <h3>v3.5 — 2026/07/17</h3>
+                <ul>
+                    <li>点火時期（Advance）のデータカード・グラフ追加</li>
+                    <li>セッションCSV/JSONダウンロードをFirebase対応に修正</li>
+                    <li>GoPro自動モード時のボタン無効化ロジック修正</li>
+                    <li>ダークモードでのチャート初回描画色修正</li>
+                    <li>HTML構造の不具合修正（headタグ重複）</li>
+                </ul>
+                <h3>v3.3 — 2026/07/03</h3>
+                <ul>
+                    <li>左サイドバーのレイアウト最適化（スクロール不要に）</li>
+                    <li>Active Suspensionセクションの追加（PUSH_US, Servo Now, Servo SW, Vol A, PUSH_US設定をグループ化）</li>
+                    <li>ESP接続状態を2台分に分割表示（CAN/GoPro用 + Active Suspension用）</li>
+                </ul>
+                <h3>v3.2 — 2026/07/02</h3>
+                <ul>
+                    <li>GoPro自動録画モードを追加（エンジン稼働で自動開始/停止）</li>
+                    <li>右サイドバーに燃料消費カウンター（リセット可能）を追加</li>
+                    <li>ヘッダータイトルのホバー演出を追加 💘</li>
+                </ul>
+                <h3>v3.1 — 2026/06/11</h3>
+                <ul>
+                    <li>燃費計算・残量予測・エンデュランス完走判定を追加</li>
+                </ul>
+                <h3>v3.0 — 2026/06/11</h3>
+                <ul>
+                    <li>走行セッション記録機能を追加</li>
+                    <li>手動モード（ボタン開始/停止）と自動モード（エンジン稼働検知）を選択可能</li>
+                    <li>走行履歴の閲覧・振り返り機能</li>
+                    <li>セッションデータのCSV/JSONダウンロード機能</li>
+                    <li>セッション詳細ビューア（グラフ・統計）</li>
+                    <li>バージョン情報・更新履歴の表示</li>
+                </ul>
+                <h3>v2.0</h3>
+                <ul>
+                    <li>Firebase RTDBによるリアルタイムテレメトリー表示</li>
+                    <li>しきい値アラート設定（Firebase共有）</li>
+                    <li>3チャンネルグラフ表示</li>
+                    <li>RPMゲージ・車速・ギア表示</li>
+                    <li>CRK/CAMエラー表示</li>
+                    <li>ダークモード・フルスクリーン対応</li>
+                </ul>
+                <h3>v1.0</h3>
+                <ul>
+                    <li>初版リリース</li>
+                    <li>基本的なテレメトリーデータの表示</li>
+                </ul>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-save" onclick="closeVersionModal()">閉じる</button>
+        </div>
+    </div>
+</div>
+
+
+
+<main>
+    <div class="panel channels">
+        <h2>車両データ<span class="sample-state" id="sampleState">受信待ち</span>
+        </h2>
+        <section class="channel-group">
+            <h3>駆動系</h3>
+            <div class="metrics">
+                <div class="metric" id="card_rpm">
+                    <span class="label">回転数</span>
+                    <span class="reading">
+                        <b id="rpmValue">—</b>
+                        <small>rpm</small>
+                    </span>
+                </div>
+                <div class="metric" id="speedValueCard">
+                    <span class="label">車速</span>
+                    <span class="reading">
+                        <b id="speedValue">—</b>
+                        <small>km/h</small>
+                    </span>
+                </div>
+                <div class="metric" id="gearValueCard">
+                    <span class="label">ギア</span>
+                    <span class="reading">
+                        <b id="gearValue">—</b>
+                        <small></small>
+                    </span>
+                </div>
+                <div class="metric" id="card_tps">
+                    <span class="label">スロットル開度</span>
+                    <span class="reading">
+                        <b id="dTps">—</b>
+                        <small>%</small>
+                    </span>
+                </div>
+                <div class="metric" id="card_lambda">
+                    <span class="label">ラムダ</span>
+                    <span class="reading">
+                        <b id="dLambda">—</b>
+                        <small>λ</small>
+                    </span>
+                </div>
+                <div class="metric" id="card_advance">
+                    <span class="label">点火時期</span>
+                    <span class="reading">
+                        <b id="dAdvance">—</b>
+                        <small>°</small>
+                    </span>
+                </div>
+                <div class="metric" id="card_inj">
+                    <span class="label">噴射時間</span>
+                    <span class="reading">
+                        <b id="dInj">—</b>
+                        <small>ms</small>
+                    </span>
+                </div>
+                <div class="metric" id="card_volts">
+                    <span class="label">バッテリー電圧</span>
+                    <span class="reading">
+                        <b id="dVolts">—</b>
+                        <small>V</small>
+                    </span>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button class="btn-reset" onclick="clearAllSessions()">全履歴を削除</button>
-                <button class="btn-save" onclick="closeHistoryModal()">閉じる</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- SESSION SAVE MODAL -->
-    <div class="modal-overlay" id="saveSessionModal">
-        <div class="modal" style="width:440px;">
-            <div class="modal-header">
-                <h2>セッション保存</h2>
-                <button class="modal-close" onclick="closeSaveModal()">✕</button>
-            </div>
-            <div class="modal-body save-dialog">
-                <div class="save-stats" id="saveStats"></div>
-                <label>セッション名</label>
-                <input type="text" id="sessionNameInput" placeholder="テスト走行 等">
-                <label>メモ（任意）</label>
-                <input type="text" id="sessionMemoInput" placeholder="自由記入">
-            </div>
-            <div class="modal-footer">
-                <button class="btn-reset" onclick="discardRecording()">破棄</button>
-                <button class="btn-save" onclick="confirmSaveSession()">保存</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- VERSION INFO MODAL -->
-    <div class="modal-overlay" id="versionModal">
-        <div class="modal" style="width:480px;">
-            <div class="modal-header">
-                <h2>バージョン情報</h2>
-                <button class="modal-close" onclick="closeVersionModal()">✕</button>
-            </div>
-            <div class="modal-body">
-                <div class="version-history">
-                    <h3>v3.5 — 2026/07/17</h3>
-                    <ul>
-                        <li>点火時期（Advance）のデータカード・グラフ追加</li>
-                        <li>セッションCSV/JSONダウンロードをFirebase対応に修正</li>
-                        <li>GoPro自動モード時のボタン無効化ロジック修正</li>
-                        <li>ダークモードでのチャート初回描画色修正</li>
-                        <li>HTML構造の不具合修正（headタグ重複）</li>
-                    </ul>
-                    <h3>v3.3 — 2026/07/03</h3>
-                    <ul>
-                        <li>左サイドバーのレイアウト最適化（スクロール不要に）</li>
-                        <li>Active Suspensionセクションの追加（PUSH_US, Servo Now, Servo SW, Vol A, PUSH_US設定をグループ化）</li>
-                        <li>ESP接続状態を2台分に分割表示（CAN/GoPro用 + Active Suspension用）</li>
-                    </ul>
-                    <h3>v3.2 — 2026/07/02</h3>
-                    <ul>
-                        <li>GoPro自動録画モードを追加（エンジン稼働で自動開始/停止）</li>
-                        <li>右サイドバーに燃料消費カウンター（リセット可能）を追加</li>
-                        <li>ヘッダータイトルのホバー演出を追加 💘</li>
-                    </ul>
-                    <h3>v3.1 — 2026/06/11</h3>
-                    <ul>
-                        <li>燃費計算・残量予測・エンデュランス完走判定を追加</li>
-                    </ul>
-                    <h3>v3.0 — 2026/06/11</h3>
-                    <ul>
-                        <li>走行セッション記録機能を追加</li>
-                        <li>手動モード（ボタン開始/停止）と自動モード（エンジン稼働検知）を選択可能</li>
-                        <li>走行履歴の閲覧・振り返り機能</li>
-                        <li>セッションデータのCSV/JSONダウンロード機能</li>
-                        <li>セッション詳細ビューア（グラフ・統計）</li>
-                        <li>バージョン情報・更新履歴の表示</li>
-                    </ul>
-                    <h3>v2.0</h3>
-                    <ul>
-                        <li>Firebase RTDBによるリアルタイムテレメトリー表示</li>
-                        <li>しきい値アラート設定（Firebase共有）</li>
-                        <li>3チャンネルグラフ表示</li>
-                        <li>RPMゲージ・車速・ギア表示</li>
-                        <li>CRK/CAMエラー表示</li>
-                        <li>ダークモード・フルスクリーン対応</li>
-                    </ul>
-                    <h3>v1.0</h3>
-                    <ul>
-                        <li>初版リリース</li>
-                        <li>基本的なテレメトリーデータの表示</li>
-                    </ul>
+        </section>
+        <section class="channel-group">
+            <h3>温度・圧力</h3>
+            <div class="metrics">
+                <div class="metric" id="card_water">
+                    <span class="label">水温</span>
+                    <span class="reading">
+                        <b id="dWater">—</b>
+                        <small>°C</small>
+                    </span>
+                </div>
+                <div class="metric" id="card_oilt">
+                    <span class="label">油温</span>
+                    <span class="reading">
+                        <b id="dOilT">—</b>
+                        <small>°C</small>
+                    </span>
+                </div>
+                <div class="metric" id="card_air">
+                    <span class="label">吸気温</span>
+                    <span class="reading">
+                        <b id="dAir">—</b>
+                        <small>°C</small>
+                    </span>
+                </div>
+                <div class="metric" id="card_map">
+                    <span class="label">吸気管圧力</span>
+                    <span class="reading">
+                        <b id="dMap">—</b>
+                        <small>kPa</small>
+                    </span>
+                </div>
+                <div class="metric" id="card_oilp">
+                    <span class="label">油圧</span>
+                    <span class="reading">
+                        <b id="dOilP">—</b>
+                        <small>kPa</small>
+                    </span>
+                </div>
+                <div class="metric" id="card_fuelp">
+                    <span class="label">燃圧</span>
+                    <span class="reading">
+                        <b id="dFuelP">—</b>
+                        <small>kPa</small>
+                    </span>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button class="btn-save" onclick="closeVersionModal()">閉じる</button>
+        </section>
+        <section class="channel-group">
+            <h3>燃料</h3>
+            <div class="metrics">
+                <div class="metric" id="card_fuelgs">
+                    <span class="label">燃料流量 (計算値)</span>
+                    <span class="reading">
+                        <b id="dFuelGs">—</b>
+                        <small>g/s</small>
+                    </span>
+                </div>
+                <div class="metric" id="card_fuellph">
+                    <span class="label">燃料流量 (計算値)</span>
+                    <span class="reading">
+                        <b id="dFuelLph">—</b>
+                        <small>L/h</small>
+                    </span>
+                </div>
+                <div class="metric" id="card_totalfuel" ondblclick="clearTotalFuelAccum()" title="ダブルクリックで積算をリセット">
+                    <span class="label">総燃料消費</span>
+                    <span class="reading">
+                        <b id="dTotalFuel">—</b>
+                        <small>L</small>
+                    </span>
+                </div>
+                <div class="metric" id="card_totalfuel_v2">
+                    <span class="label">総燃料消費 V2</span>
+                    <span class="reading">
+                        <b id="dTotalFuelV2">—</b>
+                        <small>L</small>
+                    </span>
+                </div>
+                <div class="metric" id="dFuelRawCard">
+                    <span class="label">燃料流量 (受信値)</span>
+                    <span class="reading">
+                        <b id="dFuelRaw">—</b>
+                        <small>L/h</small>
+                    </span>
+                </div>
             </div>
-        </div>
+        </section>
+        <section class="channel-group">
+            <h3>エラー</h3>
+            <div class="metrics">
+                <div class="metric" id="crkCard">
+                    <span class="label">クランク</span>
+                    <span class="reading">
+                        <b id="dCrkErr">—</b>
+                        <small></small>
+                    </span>
+                </div>
+                <div class="metric" id="camCard">
+                    <span class="label">カム</span>
+                    <span class="reading">
+                        <b id="dCamErr">—</b>
+                        <small></small>
+                    </span>
+                </div>
+            </div>
+        </section>
+        <section class="channel-group">
+            <h3>サスペンション</h3>
+            <div class="metrics">
+                <div class="metric" id="dServoHomeCard">
+                    <span class="label">イニシャル</span>
+                    <span class="reading">
+                        <b id="dServoHome">—</b>
+                        <small>step</small>
+                    </span>
+                </div>
+                <div class="metric" id="dServoPushCard">
+                    <span class="label">ボタン押し後</span>
+                    <span class="reading">
+                        <b id="dServoPush">—</b>
+                        <small>step</small>
+                    </span>
+                </div>
+                <div class="metric" id="dServoSwCard">
+                    <span class="label">ボタン</span>
+                    <span class="reading">
+                        <b id="dServoSw">—</b>
+                        <small></small>
+                    </span>
+                </div>
+                <div class="metric" id="dServoVolACard">
+                    <span class="label">つまみ A</span>
+                    <span class="reading">
+                        <b id="dServoVolA">—</b>
+                        <small>raw</small>
+                    </span>
+                </div>
+                <div class="metric">
+                    <span class="label">サーボ位置</span>
+                    <span class="reading">
+                        <b id="dServoNow">—</b>
+                        <small>step</small>
+                    </span>
+                </div>
+                <div class="metric">
+                    <span class="label">つまみ B</span>
+                    <span class="reading">
+                        <b id="dServoVolB">—</b>
+                        <small>raw</small>
+                    </span>
+                </div>
+            </div>
+        </section>
     </div>
-
-    <!-- MAIN -->
-    <div class="main">
-
-        <!-- LEFT SIDEBAR -->
-        <div class="sidebar-left">
-            <div class="panel-title">通信情報</div>
+    <section class="panel trends">
+        <div class="section-head">
+            <h2>時系列グラフ</h2>
+            <label class="range">表示範囲 <select id="graphRange">
+                    <option value="60">60 秒</option>
+                    <option value="120">120 秒</option>
+                    <option value="300">5 分</option>
+                </select>
+            </label>
+        </div>
+        <div class="chart-stack">
+            <section class="plot">
+                <div class="plot-head">
+                    <select class="chart-select" id="graphSelect1" aria-label="グラフ1の表示項目"></select>
+                    <div class="legend" id="legend1"></div>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="chart1"></canvas>
+                </div>
+            </section>
+            <section class="plot">
+                <div class="plot-head">
+                    <select class="chart-select" id="graphSelect2" aria-label="グラフ2の表示項目"></select>
+                    <div class="legend" id="legend2"></div>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="chart2"></canvas>
+                </div>
+            </section>
+            <section class="plot">
+                <div class="plot-head">
+                    <select class="chart-select" id="graphSelect3" aria-label="グラフ3の表示項目"></select>
+                    <div class="legend" id="legend3"></div>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="chart3"></canvas>
+                </div>
+            </section>
+            <section class="plot">
+                <div class="plot-head">
+                    <select class="chart-select" id="graphSelect4" aria-label="グラフ4の表示項目"></select>
+                    <div class="legend" id="legend4"></div>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="chart4"></canvas>
+                </div>
+            </section>
+        </div>
+    </section>
+    <aside>
+        <section class="panel engine">
+            <h2>エンジンモニター</h2>
+            <div class="dial">
+                <svg viewBox="0 0 300 206" aria-label="回転計、上限15000 rpm">
+                    <path class="rim" d="M 54.66 176.58 A 107 107 0 1 1 245.34 176.58"></path>
+                    <path class="gauge-track" d="M 66.25 170.68 A 94 94 0 1 1 233.75 170.68"></path>
+                    <path id="rpmArc" pathLength="100" class="gauge-line" d="M 66.25 170.68 A 94 94 0 1 1 233.75 170.68" stroke-dasharray="0 100"></path>
+                    <path class="tick major" d="M 58.23 174.76 L 50.21 178.85"></path>
+                    <path class="tick" d="M 55.26 168.41 L 51.58 169.98"></path>
+                    <path class="tick" d="M 52.73 161.87 L 48.95 163.19"></path>
+                    <path class="tick" d="M 50.65 155.18 L 46.79 156.23"></path>
+                    <path class="tick major" d="M 49.03 148.36 L 40.21 150.14"></path>
+                    <path class="tick" d="M 47.88 141.44 L 43.92 141.97"></path>
+                    <path class="tick" d="M 47.20 134.47 L 43.21 134.72"></path>
+                    <path class="tick" d="M 47.00 127.46 L 43.00 127.44"></path>
+                    <path class="tick major" d="M 47.28 120.46 L 38.30 119.80"></path>
+                    <path class="tick" d="M 48.03 113.49 L 44.07 112.92"></path>
+                    <path class="tick" d="M 49.25 106.59 L 45.34 105.75"></path>
+                    <path class="tick" d="M 50.94 99.78 L 47.09 98.69"></path>
+                    <path class="tick major" d="M 53.09 93.11 L 44.62 90.06"></path>
+                    <path class="tick" d="M 55.69 86.60 L 52.02 84.99"></path>
+                    <path class="tick" d="M 58.72 80.28 L 55.18 78.43"></path>
+                    <path class="tick" d="M 62.18 74.18 L 58.77 72.09"></path>
+                    <path class="tick major" d="M 66.04 68.33 L 58.71 63.12"></path>
+                    <path class="tick" d="M 70.29 62.76 L 67.20 60.23"></path>
+                    <path class="tick" d="M 74.92 57.49 L 72.00 54.75"></path>
+                    <path class="tick" d="M 79.89 52.55 L 77.16 49.62"></path>
+                    <path class="tick major" d="M 85.18 47.95 L 79.52 40.96"></path>
+                    <path class="tick" d="M 90.77 43.73 L 88.47 40.46"></path>
+                    <path class="tick" d="M 96.64 39.90 L 94.57 36.48"></path>
+                    <path class="tick" d="M 102.76 36.47 L 100.92 32.92"></path>
+                    <path class="tick major" d="M 109.09 33.47 L 105.52 25.21"></path>
+                    <path class="tick" d="M 115.62 30.91 L 114.28 27.14"></path>
+                    <path class="tick" d="M 122.30 28.79 L 121.23 24.94"></path>
+                    <path class="tick" d="M 129.11 27.14 L 128.30 23.22"></path>
+                    <path class="tick major" d="M 136.02 25.95 L 134.80 17.04"></path>
+                    <path class="tick" d="M 142.99 25.24 L 142.72 21.25"></path>
+                    <path class="tick" d="M 150.00 25.00 L 150.00 21.00"></path>
+                    <path class="tick" d="M 157.01 25.24 L 157.28 21.25"></path>
+                    <path class="tick major" d="M 163.98 25.95 L 165.20 17.04"></path>
+                    <path class="tick" d="M 170.89 27.14 L 171.70 23.22"></path>
+                    <path class="tick" d="M 177.70 28.79 L 178.77 24.94"></path>
+                    <path class="tick" d="M 184.38 30.91 L 185.72 27.14"></path>
+                    <path class="tick major" d="M 190.91 33.47 L 194.48 25.21"></path>
+                    <path class="tick" d="M 197.24 36.47 L 199.08 32.92"></path>
+                    <path class="tick" d="M 203.36 39.90 L 205.43 36.48"></path>
+                    <path class="tick" d="M 209.23 43.73 L 211.53 40.46"></path>
+                    <path class="tick major" d="M 214.82 47.95 L 220.48 40.96"></path>
+                    <path class="tick" d="M 220.11 52.55 L 222.84 49.62"></path>
+                    <path class="tick" d="M 225.08 57.49 L 228.00 54.75"></path>
+                    <path class="tick" d="M 229.71 62.76 L 232.80 60.23"></path>
+                    <path class="tick major" d="M 233.96 68.33 L 241.29 63.12"></path>
+                    <path class="tick" d="M 237.82 74.18 L 241.23 72.09"></path>
+                    <path class="tick" d="M 241.28 80.28 L 244.82 78.43"></path>
+                    <path class="tick" d="M 244.31 86.60 L 247.98 84.99"></path>
+                    <path class="tick major" d="M 246.91 93.11 L 255.38 90.06"></path>
+                    <path class="tick" d="M 249.06 99.78 L 252.91 98.69"></path>
+                    <path class="tick" d="M 250.75 106.59 L 254.66 105.75"></path>
+                    <path class="tick" d="M 251.97 113.49 L 255.93 112.92"></path>
+                    <path class="tick major" d="M 252.72 120.46 L 261.70 119.80"></path>
+                    <path class="tick" d="M 253.00 127.46 L 257.00 127.44"></path>
+                    <path class="tick" d="M 252.80 134.47 L 256.79 134.72"></path>
+                    <path class="tick" d="M 252.12 141.44 L 256.08 141.97"></path>
+                    <path class="tick major" d="M 250.97 148.36 L 259.79 150.14"></path>
+                    <path class="tick" d="M 249.35 155.18 L 253.21 156.23"></path>
+                    <path class="tick" d="M 247.27 161.87 L 251.05 163.19"></path>
+                    <path class="tick" d="M 244.74 168.41 L 248.42 169.98"></path>
+                    <path class="tick major" d="M 241.77 174.76 L 249.79 178.85"></path>
+                    <text x="38.62" y="184.75" class="dial-tick">0</text>
+                    <text x="32.39" y="85.66" class="dial-tick">3</text>
+                    <text x="100.36" y="13.28" class="dial-tick">6</text>
+                    <text x="199.64" y="13.28" class="dial-tick">9</text>
+                    <text x="267.61" y="85.66" class="dial-tick">12</text>
+                    <text x="261.38" y="184.75" class="dial-tick">15</text>
+                    <text x="150" y="86" class="dial-unit">×1000 rpm</text>
+                    <text x="150" y="135" id="dialValue">—</text>
+                    <text x="150" y="159" class="dial-rpm">rpm</text>
+                </svg>
+            </div>
+            <div class="indicators">
+                <span class="ind" title="接続" id="indConn">CAN</span>
+                <span class="ind" title="エンジン" id="indEngine">ENG</span>
+                <span class="ind" title="警告" id="indWarn">WARN</span>
+                <span class="ind" title="燃圧" id="indFuel">FUEL</span>
+                <span class="ind" title="水温" id="indTemp">TEMP</span>
+            </div>
+        </section>
+        <section class="panel fuel">
+            <div class="section-head">
+                <h2>燃料消費</h2>
+                <button onclick="resetFuelCounter()">リセット</button>
+            </div>
+            <div class="fuel-body">
+                <b id="resetFuelValue">—</b>
+                <small>L</small>
+                <span id="resetFuelMeta">未リセット</span>
+            </div>
+        </section>
+        <section class="panel">
+            <h2>通信情報</h2>
             <table class="info-table">
                 <tr>
                     <td>状態</td>
@@ -2763,420 +842,21 @@
                     <td id="infoLast">—</td>
                 </tr>
             </table>
-
-            <div class="panel-title">データ数値</div>
-            <div class="data-grid">
-                <div class="data-card" id="card_tps">
-                    <div class="label">TPS</div>
-                    <div class="value" id="dTps">—</div>
-                    <div class="unit">%</div>
-                </div>
-                <div class="data-card" id="card_map">
-                    <div class="label">MAP</div>
-                    <div class="value" id="dMap">—</div>
-                    <div class="unit">kPa</div>
-                </div>
-                <div class="data-card" id="card_lambda">
-                    <div class="label">Lambda</div>
-                    <div class="value" id="dLambda">—</div>
-                    <div class="unit"></div>
-                </div>
-                <div class="data-card" id="card_water">
-                    <div class="label">水温</div>
-                    <div class="value" id="dWater">—</div>
-                    <div class="unit">°C</div>
-                </div>
-                <div class="data-card" id="card_air">
-                    <div class="label">吸気温</div>
-                    <div class="value" id="dAir">—</div>
-                    <div class="unit">°C</div>
-                </div>
-                <div class="data-card" id="card_oilt">
-                    <div class="label">油温</div>
-                    <div class="value" id="dOilT">—</div>
-                    <div class="unit">°C</div>
-                </div>
-                <div class="data-card" id="card_oilp">
-                    <div class="label">油圧</div>
-                    <div class="value" id="dOilP">—</div>
-                    <div class="unit">kPa</div>
-                </div>
-                <div class="data-card" id="card_fuelp">
-                    <div class="label">燃圧</div>
-                    <div class="value" id="dFuelP">—</div>
-                    <div class="unit">kPa</div>
-                </div>
-                <div class="data-card" id="card_volts">
-                    <div class="label">電圧</div>
-                    <div class="value" id="dVolts">—</div>
-                    <div class="unit">V</div>
-                </div>
-                <div class="data-card" id="card_inj">
-                    <div class="label">噴射時間</div>
-                    <div class="value" id="dInj">—</div>
-                    <div class="unit">ms</div>
-                </div>
-                <div class="data-card" id="card_advance">
-                    <div class="label">点火時期</div>
-                    <div class="value" id="dAdvance">—</div>
-                    <div class="unit">°</div>
-                </div>
-                <div class="data-card full" id="card_totalfuel" ondblclick="clearTotalFuelAccum()" title="ダブルクリックで積算をゼロにリセット">
-                    <div class="label">総燃料消費</div>
-                    <div class="value" id="dTotalFuel">—</div>
-                    <div class="unit">L</div>
-                </div>
-                <div class="data-card full" id="card_totalfuel_v2">
-                    <div class="label">総燃料消費V2</div>
-                    <div class="value" id="dTotalFuelV2">—</div>
-                    <div class="unit">L</div>
-                </div>
-                <div class="data-card" id="card_fuelgs">
-                    <div class="label">燃料 g/s</div>
-                    <div class="value" id="dFuelGs">—</div>
-                    <div class="unit">g/s</div>
-                </div>
-                <div class="data-card" id="card_fuellph">
-                    <div class="label">燃料 L/h</div>
-                    <div class="value" id="dFuelLph">—</div>
-                    <div class="unit">L/h</div>
-                </div>
-
-                <!-- ACTIVE SUSPENSION SECTION -->
+        </section>
+        <section class="panel log">
+            <div class="section-head">
+                <h2>受信ログ</h2>
+                <button onclick="clearLog()">クリア</button>
             </div>
-            <div class="suspension-section">
-                <div class="suspension-header">
-                    <span class="section-title">⚡ Active Suspension</span>
-                </div>
-                <div class="suspension-body">
-                    <div class="data-grid">
-                        <div class="data-card" id="card_servo_home">
-                            <div class="label">イニシャル</div>
-                            <div class="value" id="dServoHome">—</div>
-                            <div class="unit">step</div>
-                        </div>
+            <div id="logArea"></div>
+        </section>
+    </aside>
+</main>
 
-                        <div class="data-card" id="card_servo_push">
-                            <div class="label">ボタン押し後</div>
-                            <div class="value" id="dServoPush">—</div>
-                            <div class="unit">step</div>
-                        </div>
 
-                        <div class="data-card" id="card_servo_sw">
-                            <div class="label">ボタン</div>
-                            <div class="value" id="dServoSw">—</div>
-                            <div class="unit"></div>
-                        </div>
-
-                        <div class="data-card" id="card_servo_vola">
-                            <div class="label">つまみ</div>
-                            <div class="value" id="dServoVolA">—</div>
-                            <div class="unit">raw</div>
-                        </div>
-
-                        <div class="data-card full" id="card_servo_home_set">
-                            <div class="label">イニシャル 設定</div>
-                            <div style="display:flex;gap:6px;justify-content:center;align-items:center;margin-top:4px;">
-                                <input id="servoHomeInput" type="number" min="-31" max="30" step="1" value="0"
-                                    style="width:86px;padding:3px 5px;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text);font-family:'Courier New',monospace;text-align:right;">
-                                <button onclick="sendServoHomeUs()"
-                                    style="padding:4px 10px;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text);cursor:pointer;font-size:11px;font-weight:700;">送信</button>
-                            </div>
-                            <div class="unit" id="dServoHomeSetStatus"></div>
-                        </div>
-
-                        <div class="data-card full" id="card_servo_push_set">
-                            <div class="label">ボタン押し後 設定</div>
-                            <div style="display:flex;gap:6px;justify-content:center;align-items:center;margin-top:4px;">
-                                <input id="servoPushInput" type="number" min="-31" max="30" step="1" value="2"
-                                    style="width:86px;padding:3px 5px;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text);font-family:'Courier New',monospace;text-align:right;">
-                                <button onclick="sendServoPushUs()"
-                                    style="padding:4px 10px;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text);cursor:pointer;font-size:11px;font-weight:700;">送信</button>
-                            </div>
-                            <div class="unit" id="dServoPushSetStatus"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- GOPRO CONTROL PANEL -->
-            <div class="gopro-panel">
-                <div class="gopro-panel-header"
-                    onclick="document.getElementById('goproBody').style.display = document.getElementById('goproBody').style.display === 'none' ? '' : 'none'">
-                    <div class="panel-title">📷 GoPro制御</div>
-                    <span class="gopro-toggle-icon" title="開閉">▼</span>
-                </div>
-                <div class="gopro-body" id="goproBody">
-
-                    <!-- ★ 自動モードトグル -->
-                    <div
-                        style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;margin-bottom:6px;background:var(--panel);border:1px solid var(--border);border-radius:5px;">
-                        <span style="font-size:11px;font-weight:600;color:var(--text);">⚙ 制御モード</span>
-                        <div class="rec-mode-toggle" style="margin:0;">
-                            <button class="rec-mode-btn active" id="goproModeManualBtn"
-                                onclick="setGoProMode('manual')">手動</button>
-                            <button class="rec-mode-btn" id="goproModeAutoBtn"
-                                onclick="setGoProMode('auto')">自動</button>
-                        </div>
-                    </div>
-                    <div id="goproAutoStatus"
-                        style="font-size:10px;color:var(--dim);text-align:center;padding:0 0 6px 0;display:none;">
-                        自動モード: エンジン稼働で録画開始/停止
-                    </div>
-
-                    <!-- Status Grid -->
-                    <div class="gopro-status-grid">
-                        <div class="gopro-status-item">
-                            <div class="gopro-status-dot off" id="goproPowerDot"></div>
-                            <span class="gopro-status-label">電源</span>
-                            <span class="gopro-status-val" id="goproPowerVal">OFF</span>
-                        </div>
-                        <div class="gopro-status-item">
-                            <div class="gopro-status-dot off" id="goproConnDot"></div>
-                            <span class="gopro-status-label">接続</span>
-                            <span class="gopro-status-val" id="goproConnVal">未接続</span>
-                        </div>
-                        <div class="gopro-status-item">
-                            <div class="gopro-status-dot off" id="goproBattDot"></div>
-                            <span class="gopro-status-label">🔋 バッテリ</span>
-                            <span class="gopro-status-val" id="goproBattVal">—</span>
-                        </div>
-                        <div class="gopro-status-item">
-                            <div class="gopro-status-dot off" id="goproChargeDot"></div>
-                            <span class="gopro-status-label">充電</span>
-                            <span class="gopro-status-val" id="goproChargeVal">—</span>
-                        </div>
-                        <div class="gopro-status-item">
-                            <div class="gopro-status-dot off" id="goproRecDot"></div>
-                            <span class="gopro-status-label">🎥 録画</span>
-                            <span class="gopro-status-val" id="goproRecVal">停止</span>
-                        </div>
-                        <div class="gopro-status-item">
-                            <div class="gopro-status-dot off" id="goproRecTimeDot"></div>
-                            <span class="gopro-status-label">経過</span>
-                            <span class="gopro-status-val" id="goproRecTimeVal">—</span>
-                        </div>
-                        <div class="gopro-status-item">
-                            <div class="gopro-status-dot off" id="goproTempDot"></div>
-                            <span class="gopro-status-label">🌡 温度</span>
-                            <span class="gopro-status-val" id="goproTempVal">—</span>
-                        </div>
-                        <div class="gopro-status-item">
-                            <div class="gopro-status-dot off" id="goproSdDot"></div>
-                            <span class="gopro-status-label">💾 SD残</span>
-                            <span class="gopro-status-val" id="goproSdVal">—</span>
-                        </div>
-                    </div>
-                    <hr class="gopro-divider">
-                    <!-- Control Buttons -->
-                    <div class="gopro-controls">
-                        <button class="gopro-btn power-on" id="goproPowerOnBtn" onclick="sendGoProCmd('power_on')"
-                            title="GoPro電源ON (Wake)">⚡ 電源ON</button>
-                        <button class="gopro-btn power-off" id="goproPowerOffBtn" onclick="sendGoProCmd('power_off')"
-                            title="GoPro電源OFF (Sleep)">💤 電源OFF</button>
-                        <button class="gopro-btn rec-start" id="goproRecStartBtn" onclick="sendGoProCmd('rec_start')"
-                            title="録画開始">🔴 録画開始</button>
-                        <button class="gopro-btn rec-stop" id="goproRecStopBtn" onclick="sendGoProCmd('rec_stop')"
-                            title="録画停止">⏹
-                            録画停止</button>
-                        <button class="gopro-btn connect" id="goproConnBtn" onclick="sendGoProCmd('scan_connect')"
-                            title="スキャン＆接続">🔗 スキャン＆接続</button>
-                    </div>
-                    <div class="gopro-cmd-status" id="goproCmdStatus"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- CENTER -->
-        <div class="center">
-            <div class="center-top">
-                <div class="graph-selectors">
-                    <span class="panel-title">グラフ</span>
-                    <select id="graphRange">
-                        <option value="60">60秒</option>
-                        <option value="120">120秒</option>
-                        <option value="300">5分</option>
-                    </select>
-                </div>
-                <div class="charts-container">
-                    <!-- Chart 1 -->
-                    <div class="chart-slot">
-                        <div class="chart-slot-header">
-                            <span class="chart-label">1</span>
-                            <select id="graphSelect1">
-                                <option value="rpm">RPM</option>
-                                <option value="tps">TPS (%)</option>
-                                <option value="kph">車速 (km/h)</option>
-                                <option value="water_temp">水温 (°C)</option>
-                                <option value="air_temp">吸気温 (°C)</option>
-                                <option value="map_kpa">MAP (kPa)</option>
-                                <option value="lambda">Lambda</option>
-                                <option value="oil_p">油圧 (kPa)</option>
-                                <option value="oil_temp">油温 (°C)</option>
-                                <option value="fuel_p">燃圧 (kPa)</option>
-                                <option value="volts">電圧 (V)</option>
-                                <option value="injection_ms">噴射時間 (ms)</option>
-                                <option value="calc_fuel_gs">燃料 (g/s)</option>
-                                <option value="calc_fuel_lph">燃料 (L/h)</option>
-                                <option value="advance">点火時期 (°)</option>
-                            </select>
-                        </div>
-                        <div class="chart-wrap"><canvas id="chart1"></canvas></div>
-                    </div>
-                    <!-- Chart 2 -->
-                    <div class="chart-slot">
-                        <div class="chart-slot-header">
-                            <span class="chart-label">2</span>
-                            <select id="graphSelect2">
-                                <option value="rpm">RPM</option>
-                                <option value="tps" selected>TPS (%)</option>
-                                <option value="kph">車速 (km/h)</option>
-                                <option value="water_temp">水温 (°C)</option>
-                                <option value="air_temp">吸気温 (°C)</option>
-                                <option value="map_kpa">MAP (kPa)</option>
-                                <option value="lambda">Lambda</option>
-                                <option value="oil_p">油圧 (kPa)</option>
-                                <option value="oil_temp">油温 (°C)</option>
-                                <option value="fuel_p">燃圧 (kPa)</option>
-                                <option value="volts">電圧 (V)</option>
-                                <option value="injection_ms">噴射時間 (ms)</option>
-                                <option value="calc_fuel_gs">燃料 (g/s)</option>
-                                <option value="calc_fuel_lph">燃料 (L/h)</option>
-                                <option value="advance">点火時期 (°)</option>
-                            </select>
-                        </div>
-                        <div class="chart-wrap"><canvas id="chart2"></canvas></div>
-                    </div>
-                    <!-- Chart 3 -->
-                    <div class="chart-slot">
-                        <div class="chart-slot-header">
-                            <span class="chart-label">3</span>
-                            <select id="graphSelect3">
-                                <option value="rpm">RPM</option>
-                                <option value="tps">TPS (%)</option>
-                                <option value="kph">車速 (km/h)</option>
-                                <option value="water_temp" selected>水温 (°C)</option>
-                                <option value="air_temp">吸気温 (°C)</option>
-                                <option value="map_kpa">MAP (kPa)</option>
-                                <option value="lambda">Lambda</option>
-                                <option value="oil_p">油圧 (kPa)</option>
-                                <option value="oil_temp">油温 (°C)</option>
-                                <option value="fuel_p">燃圧 (kPa)</option>
-                                <option value="volts">電圧 (V)</option>
-                                <option value="injection_ms">噴射時間 (ms)</option>
-                                <option value="calc_fuel_gs">燃料 (g/s)</option>
-                                <option value="calc_fuel_lph">燃料 (L/h)</option>
-                                <option value="advance">点火時期 (°)</option>
-                            </select>
-                        </div>
-                        <div class="chart-wrap"><canvas id="chart3"></canvas></div>
-                    </div>
-                </div>
-            </div>
-            <div class="center-bottom">
-                <div class="log-header"><span>ログ</span><button onclick="clearLog()">クリア</button></div>
-                <div id="logArea"></div>
-            </div>
-        </div>
-
-        <!-- RIGHT SIDEBAR -->
-        <div class="sidebar-right">
-            <div class="gauge-container">
-                <div class="gauge-title">RPM</div>
-                <svg class="gauge-svg" viewBox="0 0 240 150">
-                    <!-- Background arc: center(120,130) r=100 -->
-                    <path d="M 20 130 A 100 100 0 0 1 220 130" fill="none" stroke="#ddd" stroke-width="18"
-                        stroke-linecap="round" />
-                    <!-- Value arc -->
-                    <path id="rpmArc" d="M 20 130 A 100 100 0 0 1 220 130" fill="none" stroke="url(#rpmGrad)"
-                        stroke-width="18" stroke-linecap="round" stroke-dasharray="0 999" />
-                    <!-- Tick labels -->
-                    <text x="4.0" y="130.0" fill="#999" font-size="10" text-anchor="middle"
-                        dominant-baseline="central">0</text>
-                    <text x="26.2" y="61.8" fill="#999" font-size="10" text-anchor="middle"
-                        dominant-baseline="central">3k</text>
-                    <text x="62.0" y="29.5" fill="#999" font-size="10" text-anchor="middle"
-                        dominant-baseline="central">5k</text>
-                    <text x="120.0" y="14.0" fill="#999" font-size="10" text-anchor="middle"
-                        dominant-baseline="central">7.5k</text>
-                    <text x="178.0" y="29.5" fill="#999" font-size="10" text-anchor="middle"
-                        dominant-baseline="central">10k</text>
-                    <text x="213.8" y="61.8" fill="#999" font-size="10" text-anchor="middle"
-                        dominant-baseline="central">12k</text>
-                    <text x="236.0" y="130.0" fill="#999" font-size="10" text-anchor="middle"
-                        dominant-baseline="central">15k</text>
-                    <defs>
-                        <linearGradient id="rpmGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" stop-color="#2e7d32" />
-                            <stop offset="60%" stop-color="#f9a825" />
-                            <stop offset="100%" stop-color="#d32f2f" />
-                        </linearGradient>
-                    </defs>
-                </svg>
-                <div class="gauge-value-text" id="rpmValue">0</div>
-                <div class="gauge-max-label">/ 15000</div>
-            </div>
-
-            <div class="speed-display">
-                <div class="speed-num" id="speedValue">0</div>
-                <div class="speed-unit">km/h</div>
-                <div>
-                    <div class="gear-badge" id="gearValue">N</div>
-                </div>
-            </div>
-
-            <div class="right-data">
-                <div class="data-card">
-                    <div class="label">水温</div>
-                    <div class="value" id="rWater">—</div>
-                    <div class="unit">°C</div>
-                </div>
-                <div class="data-card">
-                    <div class="label">電圧</div>
-                    <div class="value" id="rVolts">—</div>
-                    <div class="unit">V</div>
-                </div>
-            </div>
-
-            <!-- CRK / CAM エラー（右側に移動） -->
-            <div class="right-error-section">
-                <div class="data-card error-card" id="crkCard">
-                    <div class="label">⚠ CRKエラー</div>
-                    <div class="value" id="dCrkErr">—</div>
-                    <div class="unit"></div>
-                </div>
-                <div class="data-card error-card" id="camCard">
-                    <div class="label">⚠ CAMエラー</div>
-                    <div class="value" id="dCamErr">—</div>
-                    <div class="unit"></div>
-                </div>
-            </div>
-
-            <!-- ▼ リセット式 燃料消費カウンタ ▼ -->
-            <div class="reset-fuel-card" id="resetFuelCard">
-                <div class="reset-fuel-header">
-                    <span class="reset-fuel-label">⛽ 燃料消費 (リセット後)</span>
-                    <button class="reset-fuel-btn" onclick="resetFuelCounter()" title="現在の総燃料消費量を基準にゼロリセット">↺
-                        リセット</button>
-                </div>
-                <div class="reset-fuel-value" id="resetFuelValue">0.000</div>
-                <div class="reset-fuel-unit">L</div>
-                <div class="reset-fuel-meta" id="resetFuelMeta">未リセット</div>
-            </div>
-            <!-- ▲ ここまで ▲ -->
-            <div class="indicators">
-                <div class="ind" id="indConn" title="接続">接続</div>
-                <div class="ind" id="indEngine" title="エンジン">ENG</div>
-                <div class="ind" id="indWarn" title="警告">WARN</div>
-                <div class="ind" id="indFuel" title="燃料">FUEL</div>
-                <div class="ind" id="indTemp" title="温度">TEMP</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Firebase SDKs -->
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<!-- Firebase SDKs -->
+    <script src="vendor/firebase-app-8.10.1.js"></script>
+    <script src="vendor/firebase-database-8.10.1.js"></script>
 
     <script>
         // ========== Firebase Config ==========
@@ -3215,7 +895,7 @@
         // cardId: 左サイドバーの対応するカードID
         // dataKey: Firebaseデータのキー
         const ALERT_PARAMS = [
-            { key: 'rpm', label: 'RPM', unit: '', cardId: null, dataKey: 'rpm', defaultWarnHi: 13000, defaultDangerHi: 14000, defaultWarnLo: null, defaultDangerLo: null },
+            { key: 'rpm', label: 'RPM', unit: 'rpm', cardId: 'card_rpm', dataKey: 'rpm', defaultWarnHi: 13000, defaultDangerHi: 14000, defaultWarnLo: null, defaultDangerLo: null },
             { key: 'tps', label: 'TPS', unit: '%', cardId: 'card_tps', dataKey: 'tps', defaultWarnHi: null, defaultDangerHi: null, defaultWarnLo: null, defaultDangerLo: null },
             { key: 'water_temp', label: '水温', unit: '°C', cardId: 'card_water', dataKey: 'water_temp', defaultWarnHi: 95, defaultDangerHi: 105, defaultWarnLo: null, defaultDangerLo: null },
             { key: 'air_temp', label: '吸気温', unit: '°C', cardId: 'card_air', dataKey: 'air_temp', defaultWarnHi: 50, defaultDangerHi: 60, defaultWarnLo: null, defaultDangerLo: null },
@@ -3228,7 +908,7 @@
             { key: 'injection_ms', label: '噴射時間', unit: 'ms', cardId: 'card_inj', dataKey: 'injection_ms', defaultWarnHi: null, defaultDangerHi: null, defaultWarnLo: null, defaultDangerLo: null },
             { key: 'calc_fuel_gs', label: '燃料 g/s', unit: 'g/s', cardId: 'card_fuelgs', dataKey: 'calc_fuel_gs', defaultWarnHi: null, defaultDangerHi: null, defaultWarnLo: null, defaultDangerLo: null },
             { key: 'calc_fuel_lph', label: '燃料 L/h', unit: 'L/h', cardId: 'card_fuellph', dataKey: 'calc_fuel_lph', defaultWarnHi: null, defaultDangerHi: null, defaultWarnLo: null, defaultDangerLo: null },
-            { key: 'total_fuel_l_v2', label: '総燃料消費V2', unit: 'L', cardId: 'card_total_fuel_v2', dataKey: 'total_fuel_l_v2', defaultWarnHi: null, defaultDangerHi: null, defaultWarnLo: null, defaultDangerLo: null },
+            { key: 'total_fuel_l_v2', label: '総燃料消費V2', unit: 'L', cardId: 'card_totalfuel_v2', dataKey: 'total_fuel_l_v2', defaultWarnHi: null, defaultDangerHi: null, defaultWarnLo: null, defaultDangerLo: null },
         ];
 
         // 現在のアラート設定（localStorageから読み込み or デフォルト）
@@ -3334,13 +1014,13 @@
         function checkAlerts(d) {
             ALERT_PARAMS.forEach(p => {
                 const s = alertSettings[p.key];
-                if (!s || !s.enabled || !p.cardId) return;
+                if (!p.cardId) return;
 
                 const card = document.getElementById(p.cardId);
                 if (!card) return;
 
                 const val = parseFloat(d[p.dataKey]);
-                if (isNaN(val)) {
+                if (!s?.enabled || !Number.isFinite(val)) {
                     card.classList.remove('alert-warn', 'alert-danger');
                     return;
                 }
@@ -3380,9 +1060,7 @@
             if (v) {
                 fuelResetBaseline = parseFloat(v.baseline);
                 fuelResetTime = parseInt(v.time);
-                if (latestData) updateResetFuelDisplay(latestData.total_fuel_l);
-                updateResetFuelDisplay(totalFuelAccum);
-                setVal('dTotalFuelV2', d.total_fuel_l_v2, 3);   // ★追加：改善方式を表示
+                updateResetFuelDisplay(readingNumber(latestData?.total_fuel_l) === null ? null : totalFuelAccum);
             }
         });
 
@@ -3391,52 +1069,107 @@
             if (e.target === this) closeAlertModal();
         });
 
-        // ========== Chart Setup (3 charts) ==========
-        const chartColors = ['#2e7d32', '#00838f', '#e65100'];
-        const chartBgColors = ['rgba(46,125,50,0.08)', 'rgba(0,131,143,0.08)', 'rgba(230,81,0,0.08)'];
-
-        function createChart(canvasId, colorIdx) {
-            const ctx = document.getElementById(canvasId).getContext('2d');
-            const isDarkInit = document.documentElement.getAttribute('data-theme') === 'dark';
-            const initGrid = isDarkInit ? '#30363d' : '#eee';
-            const initTick = isDarkInit ? '#8b949e' : '#999';
-            const initLegend = isDarkInit ? '#8b949e' : '#555';
-            return new Chart(ctx, {
-                type: 'line',
-                data: { labels: [], datasets: [{ label: '', data: [], borderColor: chartColors[colorIdx], backgroundColor: chartBgColors[colorIdx], borderWidth: 1.5, pointRadius: 0, tension: 0.3, fill: true }] },
+        // A group contains channels that share one physical unit.
+        const plotGroups = [
+            { name: 'エンジン回転数', unit: 'rpm', max: 15000, series: [['rpm', 'RPM', '#74b4ff']] },
+            { name: '車速', unit: 'km/h', max: 100, series: [['kph', '車速', '#83d8a1']] },
+            { name: '温度', unit: '°C', max: 120, series: [['water_temp', '水温', '#6cbbff'], ['oil_temp', '油温', '#f7ad70'], ['air_temp', '吸気温', '#bf9af3']] },
+            { name: '圧力', unit: 'kPa', max: 600, series: [['oil_p', '油圧', '#e7c878'], ['fuel_p', '燃圧', '#7ed3be'], ['map_kpa', 'MAP', '#cc98e0']] },
+            { name: 'スロットル開度', unit: '%', max: 100, series: [['tps', 'TPS', '#80d3c0']] },
+            { name: 'ラムダ', unit: 'λ', max: 2, series: [['lambda', 'ラムダ', '#9fb5f3']] },
+            { name: 'バッテリー電圧', unit: 'V', max: 16, series: [['volts', '電圧', '#edc676']] },
+            { name: '噴射時間', unit: 'ms', max: 10, series: [['injection_ms', '噴射時間', '#a8c8ea']] },
+            { name: '点火時期', unit: '°', max: 40, series: [['advance', '点火時期', '#c1a3ed']] },
+            { name: '燃料質量流量', unit: 'g/s', max: 5, series: [['calc_fuel_gs', '燃料流量', '#ecaa8c']] },
+            { name: '燃料体積流量', unit: 'L/h', max: 20, series: [['calc_fuel_lph', '計算値', '#83d8a1'], ['fuel_lph', '燃料流量', '#74b4ff']] }
+        ];
+        const graphRange = document.getElementById('graphRange');
+        const plots = Array.from(document.querySelectorAll('.chart-select'), (select, i) => {
+            plotGroups.forEach((group, j) => select.add(new Option(group.name, j)));
+            select.value = String(i);
+            const number = i + 1;
+            const ticks = { color: '#a5adb9', font: { size: 12, family: 'Consolas, monospace' } };
+            const grid = { color: '#2b3037', drawTicks: false };
+            const chart = new Chart(document.getElementById('chart' + number), {
+                type: 'line', data: { datasets: [] },
                 options: {
-                    responsive: true, maintainAspectRatio: false,
-                    animation: { duration: 0 },
+                    responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+                    interaction: { mode: 'nearest', intersect: false },
                     scales: {
-                        x: { display: true, grid: { color: initGrid }, ticks: { color: initTick, font: { size: 9 }, maxTicksLimit: 8 } },
-                        y: { display: true, grid: { color: initGrid }, ticks: { color: initTick, font: { size: 9 } } }
+                        x: { type: 'linear', grid, ticks: { ...ticks, count: 7, padding: 5, callback: v => Math.round(v) + ' s' } },
+                        y: { beginAtZero: true, grid, afterFit: axis => { axis.width = 57; },
+                            ticks: { ...ticks, maxTicksLimit: 5, padding: 6 } }
                     },
-                    plugins: { legend: { display: true, labels: { color: initLegend, font: { size: 10 } } } }
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { title: items => items[0].parsed.x.toFixed(1) + ' s' } } }
                 }
             });
+            const legend = document.getElementById('legend' + number);
+            function selectGroup() {
+                const group = plotGroups[select.value];
+                legend.replaceChildren();
+                chart.data.datasets = group.series.map(([key, label, color]) => {
+                    const entry = document.createElement('span');
+                    const line = document.createElement('i');
+                    line.style.backgroundColor = color;
+                    entry.append(line, label);
+                    legend.append(entry);
+                    return { label: label + ' (' + group.unit + ')', data: [], borderColor: color,
+                        borderWidth: 1.4, pointRadius: context => context.dataset.data.length === 1 ? 1.8 : 0,
+                        pointBackgroundColor: color, tension: 0, fill: false, spanGaps: false };
+                });
+                const unit = document.createElement('small');
+                unit.className = 'axis-unit';
+                unit.textContent = group.unit;
+                legend.append(unit);
+                chart.options.scales.y.suggestedMax = group.max;
+            }
+            selectGroup();
+            select.addEventListener('change', () => { selectGroup(); updateCharts(); });
+            return { select, chart };
+        });
+
+        function updateCharts() {
+            const end = Date.now();
+            const seconds = Number(graphRange.value);
+            for (const {select, chart} of plots) {
+                const group = plotGroups[select.value];
+                chart.options.scales.x.min = -seconds;
+                chart.options.scales.x.max = 0;
+                group.series.forEach(([key], i) => {
+                    const data = [];
+                    let previous = null;
+                    for (const sample of history[key]) {
+                        if (sample.ts < end - seconds * 1000) continue;
+                        const x = (sample.ts - end) / 1000;
+                        if (previous !== null && sample.ts - previous > DATA_TIMEOUT_MS) {
+                            data.push({ x, y: null });
+                        }
+                        data.push({ x, y: sample.v });
+                        previous = sample.ts;
+                    }
+                    chart.data.datasets[i].data = data;
+                });
+                chart.update('none');
+            }
+        }
+        graphRange.addEventListener('change', updateCharts);
+        updateCharts();
+        // Let real samples leave the window even after the transmitter stops.
+        setInterval(() => { if (!isConnected) updateCharts(); }, 1000);
+
+        function readingNumber(value) {
+            if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) return null;
+            const number = Number(value);
+            return Number.isFinite(number) ? number : null;
         }
 
-        const charts = [
-            createChart('chart1', 0),
-            createChart('chart2', 1),
-            createChart('chart3', 2)
-        ];
-        const graphSelects = [
-            document.getElementById('graphSelect1'),
-            document.getElementById('graphSelect2'),
-            document.getElementById('graphSelect3')
-        ];
-
-        // ========== Gauge ==========
-        const RPM_MAX = 15000;
-        const ARC_LENGTH = Math.PI * 100;
-
-        function setRpmGauge(rpm) {
-            const clamped = Math.max(0, Math.min(rpm, RPM_MAX));
-            const ratio = clamped / RPM_MAX;
-            const dashLen = ratio * ARC_LENGTH;
-            document.getElementById('rpmArc').setAttribute('stroke-dasharray', dashLen + ' ' + (ARC_LENGTH - dashLen + 10));
-            document.getElementById('rpmValue').textContent = Math.round(rpm);
+        function setRpmGauge(value) {
+            const rpm = readingNumber(value);
+            const percentage = Math.min(100, Math.max(0, (rpm ?? 0) / 150));
+            document.getElementById('rpmArc').setAttribute('stroke-dasharray', percentage + ' 100');
+            const text = rpm === null ? '—' : Math.round(rpm).toLocaleString('en-US');
+            document.getElementById('rpmValue').textContent = text;
+            document.getElementById('dialValue').textContent = text;
         }
 
         // ========== GoPro Control ==========
@@ -3511,7 +1244,7 @@
                 powerVal.textContent = 'ON';
             } else {
                 powerDot.className = 'gopro-status-dot off';
-                powerVal.textContent = 'OFF';
+                powerVal.textContent = d.gopro_connected == null ? '—' : 'OFF';
             }
 
             // --- 接続状態 ---
@@ -3566,7 +1299,7 @@
                     battDot.className = 'gopro-status-dot recording';
                 }
             } else {
-                battVal.textContent = connected ? '不明' : '—';
+                battVal.textContent = '—';
                 battDot.className = connected ? 'gopro-status-dot warning' : 'gopro-status-dot off';
             }
 
@@ -3580,7 +1313,7 @@
                     chargeVal.textContent = '充電中';
                 } else {
                     chargeDot.className = 'gopro-status-dot off';
-                    chargeVal.textContent = '未充電';
+                    chargeVal.textContent = d.gopro_charging == null ? '—' : '未充電';
                 }
             } else {
                 chargeDot.className = 'gopro-status-dot off';
@@ -3595,7 +1328,7 @@
                 recVal.textContent = '録画中';
             } else {
                 recDot.className = connected ? 'gopro-status-dot on' : 'gopro-status-dot off';
-                recVal.textContent = connected ? '待機' : '停止';
+                recVal.textContent = d.gopro_recording == null ? '—' : (connected ? '待機' : '停止');
             }
 
             // --- 録画経過時間 --- (gopro_rec_elapsed_s)
@@ -3613,7 +1346,7 @@
                     recTimeDot.className = connected ? 'gopro-status-dot on' : 'gopro-status-dot off';
                 }
             } else {
-                recTimeVal.textContent = connected ? '00:00' : '—';
+                recTimeVal.textContent = '—';
                 recTimeDot.className = connected ? 'gopro-status-dot on' : 'gopro-status-dot off';
             }
 
@@ -3631,7 +1364,7 @@
                     tempDot.className = 'gopro-status-dot on';
                 }
             } else {
-                tempVal.textContent = connected ? '不明' : '—';
+                tempVal.textContent = '—';
                 tempDot.className = connected ? 'gopro-status-dot warning' : 'gopro-status-dot off';
             }
 
@@ -3688,7 +1421,10 @@
             div.className = 'log-entry';
             const now = new Date();
             const ts = now.toLocaleTimeString('ja-JP', { hour12: false }) + '.' + String(now.getMilliseconds()).padStart(3, '0');
-            div.innerHTML = '<span class="ts">' + ts + '</span>' + msg;
+            const timestamp = document.createElement('span');
+            timestamp.className = 'ts';
+            timestamp.textContent = ts;
+            div.append(timestamp, msg);
             logArea.appendChild(div);
             if (logArea.children.length > 200) logArea.removeChild(logArea.firstChild);
             logArea.scrollTop = logArea.scrollHeight;
@@ -3824,18 +1560,20 @@
                 if (el) el.textContent = value;
             };
 
-            if (s.home_us !== undefined) {
+            if (readingNumber(s.home_us) !== null) {
                 latestServoHomeUs = Number(s.home_us);
                 updateServoStepInputLimits();
             }
 
-            const homeStep = homeUsToStep(latestServoHomeUs);
-            const pushStep = usToServoStep(s.push_us, latestServoHomeUs);
+            const homeStep = readingNumber(s.home_us) === null ? null : homeUsToStep(s.home_us);
+            const pushStep = readingNumber(s.push_us) === null || homeStep === null ? null : usToServoStep(s.push_us, latestServoHomeUs);
 
             setServoText('dServoHome', homeStep != null ? homeStep.toFixed(0) : '—');
             setServoText('dServoPush', pushStep != null ? pushStep.toFixed(0) : '—');
-            setServoText('dServoSw', s.switch_state !== undefined ? (Number(s.switch_state) === 1 ? 'ON' : 'OFF') : '—');
-            setServoText('dServoVolA', s.vol_a_raw ?? '—');
+            setServoText('dServoSw', readingNumber(s.switch_state) !== null ? (Number(s.switch_state) === 1 ? 'ON' : 'OFF') : '—');
+            setServoText('dServoVolA', readingNumber(s.vol_a_raw) ?? '—');
+            setServoText('dServoVolB', readingNumber(s.vol_b_raw) ?? '—');
+            setServoText('dServoNow', readingNumber(s.current_step)?.toFixed(1) ?? '—');
 
             const homeInput = document.getElementById('servoHomeInput');
             if (homeInput && document.activeElement !== homeInput && homeStep != null) {
@@ -3971,6 +1709,7 @@
         // ========== タイムアウトで切断表示にする ==========
         function setDisconnected() {
             isConnected = false;
+            document.getElementById('sampleState').textContent = 'CAN 最終受信値';
             document.getElementById('connDotCan').classList.remove('ok');
             document.getElementById('connTextCan').textContent = '途絶';
             document.getElementById('connChipCan').classList.remove('connected');
@@ -3978,7 +1717,7 @@
             document.getElementById('connChipGopro').classList.remove('connected');
             document.getElementById('connTextGopro').textContent = '未接続';
             document.getElementById('goproPowerDot').className = 'gopro-status-dot off';
-            document.getElementById('goproPowerVal').textContent = 'OFF';
+            document.getElementById('goproPowerVal').textContent = '—';
             document.getElementById('goproConnDot').className = 'gopro-status-dot off';
             document.getElementById('goproConnVal').textContent = '未接続';
             document.getElementById('infoState').textContent = '切断';
@@ -4028,36 +1767,23 @@
             eng.className = (d.rpm && d.rpm > 0) ? 'ind on-green' : 'ind';
 
             const temp = document.getElementById('indTemp');
-            temp.className = (d.water_temp && d.water_temp > 100) ? 'ind on-red' : 'ind on-green';
+            temp.className = readingNumber(d.water_temp) === null ? 'ind' : (d.water_temp && d.water_temp > 100) ? 'ind on-red' : 'ind on-green';
 
             const warn = document.getElementById('indWarn');
             const hasError = (d.crank_errors && d.crank_errors > 0) || (d.cam_errors && d.cam_errors > 0);
             warn.className = hasError ? 'ind on-red-pulse' : 'ind';
 
             const fuel = document.getElementById('indFuel');
-            fuel.className = (d.fuel_p && d.fuel_p < 200) ? 'ind on-yellow' : 'ind on-green';
-        }
-
-        // ========== Update all 3 charts ==========
-        function updateCharts() {
-            const rangeSec = parseInt(document.getElementById('graphRange').value) || 60;
-            const cutoff = Date.now() - rangeSec * 1000;
-            for (let i = 0; i < 3; i++) {
-                const selKey = graphSelects[i].value;
-                const allHist = history[selKey] || [];
-                // 時間ベースでフィルタリング：指定秒数以内のデータのみ表示
-                const hist = allHist.filter(h => h.ts >= cutoff);
-                charts[i].data.labels = hist.map(h => h.t);
-                charts[i].data.datasets[0].data = hist.map(h => h.v);
-                charts[i].data.datasets[0].label = graphSelects[i].selectedOptions[0].text;
-                charts[i].update();
-            }
+            fuel.className = readingNumber(d.fuel_p) === null ? 'ind' : (Number(d.fuel_p) < 200) ? 'ind on-yellow' : 'ind on-green';
         }
 
         // ========== Firebase Listener ==========
         dataRef.on('value', snap => {
             const d = snap.val();
-            if (!d) return;
+            if (!d) {
+                if (isConnected) setDisconnected();
+                return;
+            }
 
             updateCount++;
             const now = Date.now();
@@ -4069,7 +1795,7 @@
             // Connection status (CAN ESP)
             // ★ test_uptime の変化で「生きている」かを判定
             const wasDisconnected = !isConnected;
-            const curUptime = parseInt(d.test_uptime);
+            const curUptime = readingNumber(d.test_uptime);
             if (window._lastUptime === undefined) {
                 // 初回スナップショット：まだ生死不明。2秒以内に変化するか監視
                 window._lastUptime = curUptime;
@@ -4081,7 +1807,8 @@
                 }, 2000);
                 // 初回は「確認中」表示
                 document.getElementById('connTextCan').textContent = '確認中…';
-            } else if (curUptime !== window._lastUptime) {
+                document.getElementById('infoState').textContent = '確認中';
+            } else if (curUptime !== null && curUptime !== window._lastUptime) {
                 // uptime が進んだ = リアルタイムに受信中
                 window._lastUptime = curUptime;
                 window._uptimeCheckDone = true;
@@ -4093,26 +1820,26 @@
             }
 
             // 切断状態から復帰した場合ログに記録
-            if (wasDisconnected) {
+            if (wasDisconnected && isConnected) {
                 addLog('[CONN] データ受信再開 — 接続復帰');
             }
 
             // Store history（タイムスタンプmsも保存して時間ベースでフィルタ可能にする）
             DATA_KEYS.forEach(k => {
-                if (d[k] !== undefined) {
-                    history[k].push({ t: timeLabel, v: parseFloat(d[k]) || 0, ts: now });
-                    // メモリ制限: 最大10分分のデータを保持（古いデータは削除）
-                    const maxAge = 600 * 1000; // 10分
-                    while (history[k].length > 0 && history[k][0].ts < now - maxAge) {
-                        history[k].shift();
-                    }
+                history[k].push({ v: readingNumber(d[k]), ts: now });
+                // メモリ制限: 最大10分分のデータを保持（古いデータは削除）
+                const maxAge = 600 * 1000; // 10分
+                while (history[k].length > 0 && history[k][0].ts < now - maxAge) {
+                    history[k].shift();
                 }
             });
 
             // Left sidebar data cards
-            const setVal = (id, val, dec) => {
-                const el = document.getElementById(id);
-                if (el && val !== undefined) el.textContent = (typeof val === 'number') ? val.toFixed(dec !== undefined ? dec : 1) : val;
+            document.getElementById('infoLast').textContent = timeLabel;
+            document.getElementById('sampleState').textContent = isConnected ? '' : 'CAN 最終受信値';
+            const setVal = (id, val, decimals) => {
+                const number = readingNumber(val);
+                document.getElementById(id).textContent = number === null ? '—' : number.toFixed(decimals);
             };
             setVal('dTps', d.tps, 1);
             setVal('dMap', d.map_kpa, 0);
@@ -4126,18 +1853,18 @@
             setVal('dInj', d.injection_ms, 2);
             setVal('dAdvance', d.advance, 1);
             updateTotalFuel(d.total_fuel_l);              // 単調増加で0リセットを防止
-            updateResetFuelDisplay(totalFuelAccum);       // リセット後カードも堅牢な積算値を使用
+            updateResetFuelDisplay(readingNumber(d.total_fuel_l) === null ? null : totalFuelAccum);
+            setVal('dTotalFuelV2', d.total_fuel_l_v2, 3);
+            setVal('dFuelRaw', d.fuel_lph, 2);
             setVal('dFuelGs', d.calc_fuel_gs, 2);
             setVal('dFuelLph', d.calc_fuel_lph, 2);
             setVal('dCrkErr', d.crank_errors, 0);
             setVal('dCamErr', d.cam_errors, 0);
 
-            // Right sidebar
-            setRpmGauge(d.rpm || 0);
-            document.getElementById('speedValue').textContent = Math.round(d.kph || 0);
-            document.getElementById('gearValue').textContent = (d.gear !== undefined && d.gear !== null) ? (d.gear == 0 ? 'N' : d.gear) : 'N';
-            setVal('rWater', d.water_temp, 1);
-            setVal('rVolts', d.volts, 1);
+            setRpmGauge(d.rpm);
+            setVal('speedValue', d.kph, 0);
+            const gear = d.gear;
+            document.getElementById('gearValue').textContent = gear === 0 || gear === '0' ? 'N' : (gear ?? '—');
 
             // Error highlighting
             updateErrorCards(d);
@@ -4148,7 +1875,7 @@
             // しきい値アラートチェック
             checkAlerts(d);
 
-            // Update all 3 charts
+            // Update the synchronized plots
             updateCharts();
 
             // セッション記録: 最新データを保持 & 自動モード処理
@@ -4160,74 +1887,13 @@
 
             // Log (throttle to ~2/sec)
             if (now - lastTs >= 500) {
-                addLog('RPM:' + (d.rpm || 0) + ' TPS:' + (d.tps || 0) + ' 車速:' + (d.kph || 0) + 'km/h ギア:' + (d.gear || 'N') + ' 水温:' + (d.water_temp || 0) + '°C');
+                addLog('RPM:' + (d.rpm ?? '—') + ' TPS:' + (d.tps ?? '—') + ' 車速:' + (d.kph ?? '—') + 'km/h ギア:' + (d.gear ?? '—') + ' 水温:' + (d.water_temp ?? '—') + '°C');
                 lastTs = now;
             }
         });
 
-        // Handle disconnect
-        dataRef.on('child_removed', () => {
-            document.getElementById('connDotCan').classList.remove('ok');
-            document.getElementById('connTextCan').textContent = '未接続';
-            document.getElementById('connChipCan').classList.remove('connected');
-            document.getElementById('connDotGopro').classList.remove('ok');
-            document.getElementById('connChipGopro').classList.remove('connected');
-            document.getElementById('connTextGopro').textContent = '未接続';
-            document.getElementById('goproPowerDot').className = 'gopro-status-dot off';
-            document.getElementById('goproPowerVal').textContent = 'OFF';
-            document.getElementById('goproConnDot').className = 'gopro-status-dot off';
-            document.getElementById('goproConnVal').textContent = '未接続';
-            document.getElementById('infoState').textContent = '切断';
-        });
-
-        // Graph select change — any of the 3 selects
-        graphSelects.forEach(sel => {
-            sel.addEventListener('change', updateCharts);
-        });
-
-        // ========== Dark Mode ==========
         const FULLSCREEN_ENTER_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
         const FULLSCREEN_EXIT_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>';
-
-        function toggleDarkMode() {
-            const html = document.documentElement;
-            const isDark = html.getAttribute('data-theme') === 'dark';
-            if (isDark) {
-                html.removeAttribute('data-theme');
-                document.getElementById('darkModeBtn').textContent = '🌙';
-                localStorage.setItem('telemetry-theme', 'light');
-            } else {
-                html.setAttribute('data-theme', 'dark');
-                document.getElementById('darkModeBtn').textContent = '☀️';
-                localStorage.setItem('telemetry-theme', 'dark');
-            }
-            updateChartTheme();
-        }
-
-        function updateChartTheme() {
-            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-            const gridColor = isDark ? '#30363d' : '#eee';
-            const tickColor = isDark ? '#8b949e' : '#999';
-            const legendColor = isDark ? '#8b949e' : '#555';
-            charts.forEach(chart => {
-                chart.options.scales.x.grid.color = gridColor;
-                chart.options.scales.y.grid.color = gridColor;
-                chart.options.scales.x.ticks.color = tickColor;
-                chart.options.scales.y.ticks.color = tickColor;
-                chart.options.plugins.legend.labels.color = legendColor;
-                chart.update();
-            });
-        }
-
-        // ページ読み込み時にテーマを復元
-        (function initTheme() {
-            const saved = localStorage.getItem('telemetry-theme');
-            if (saved === 'dark') {
-                document.documentElement.setAttribute('data-theme', 'dark');
-                document.getElementById('darkModeBtn').textContent = '☀️';
-                setTimeout(updateChartTheme, 100);
-            }
-        })();
 
         // ========== Fullscreen Mode ==========
         function toggleFullscreen() {
@@ -4262,10 +1928,6 @@
                     e.preventDefault();
                     toggleFullscreen();
                     break;
-                case 'd':
-                    e.preventDefault();
-                    toggleDarkMode();
-                    break;
                 case 'r':
                     e.preventDefault();
                     if (recMode === 'manual') toggleRecording();
@@ -4295,7 +1957,7 @@
             const raw = parseFloat(rawVal);
             const el = document.getElementById('dTotalFuel');
             // データ欠損（undefined/NaN）は無視 → 直前の表示を保持
-            if (isNaN(raw)) return;
+            if (!Number.isFinite(raw)) { el.textContent = '—'; return; }
 
             if (lastRawTotalFuel === null) {
                 // 初回：現在のESP値から開始（表示をESPと一致させる）
@@ -4492,7 +2154,7 @@
             // UI復帰
             const btn = document.getElementById('recBtn');
             btn.classList.remove('recording');
-            btn.innerHTML = 'REC 記録';
+            btn.textContent = '記録開始';
             btn.title = '記録開始';
             document.getElementById('recElapsed').style.display = 'none';
 
