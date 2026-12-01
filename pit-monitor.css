@@ -1,9 +1,8 @@
 main {
-    height: calc(100dvh - 49px);
-    min-height: 690px;
+    min-height: 0;
     grid-template-columns: minmax(0, 1fr);
     display: grid;
-    grid-template-rows: minmax(370px, 0.92fr) minmax(290px, 1fr);
+    grid-template-rows: minmax(0, .92fr) minmax(0, 1fr);
     gap: 6px;
     padding: 6px;
 }
@@ -73,6 +72,36 @@ h2 { font-size: 14px; }
 #signalList small { margin-left: auto; }
 .trace-empty { margin: auto; color: var(--dim); font-size: 13px; }
 .modal-body #logArea { height: 160px; flex: auto; }
+@media (min-width: 1051px) {
+    body { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+    .channel-columns > div { min-height: 0; }
+    .trends { min-height: 0; }
+}
+@media (min-width: 1051px) and (max-height: 1020px) {
+    .timeline { grid-template-columns: minmax(0, 1fr) clamp(294px, 20vw, 366px); }
+    #signalList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
+    #chartStack .trace-lane { flex-basis: 72px; }
+}
+@media (min-width: 1051px) and (max-height: 800px) {
+    main { grid-template-rows: minmax(0, 1.12fr) minmax(0, 1fr); }
+    .panel > h2, .section-head { height: 28px; }
+    .channel-group h3 { padding-block: 0; }
+    .metric { padding-block: 1px; }
+    .metric .label { font-size: 11px; }
+    .reading b { font-size: 16px; }
+    #signalList label { padding-block: 0; line-height: 16px; }
+    #signalList small { font-size: 11px; }
+    .trace-legend { min-height: 16px; padding-block: 0; }
+    #chartStack .trace-lane { flex-basis: 55px; }
+}
+@media (min-width: 1051px) and (max-height: 680px) {
+    .metric { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px; padding-inline: 4px; }
+    .reading { flex-direction: column; align-items: flex-end; gap: 0; }
+    .reading small { font-size: 10px; line-height: 1; }
+    .timeline { grid-template-columns: minmax(0, 1fr) 340px; }
+    #signalList label { line-height: 15px; }
+    .signal-picker h3 { padding-block: 2px; }
+}
 @media (max-width: 1050px) {
     header { flex-wrap: wrap; }
     main { height: auto; }
