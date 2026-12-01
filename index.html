@@ -58,7 +58,6 @@ header { min-height: 49px; background: #191c21; border-bottom: 1px solid var(--b
 #recBtn::before, .rec-dot { content:""; width:7px; height:7px; background:#f07b78; border-radius:50%; }
 #recBtn.recording::before { display:none; }
 #recElapsed, #recAutoLabel { font:12px var(--mono); }
-main { height:calc(100dvh - 49px); min-height:730px; padding:10px; display:grid; grid-template-columns:minmax(250px, 1.03fr) minmax(440px, 2.42fr) minmax(246px,.99fr); gap:9px; }
 .panel { background:var(--panel); border:1px solid var(--border); border-radius:3px; min-width:0; overflow:hidden; }
 h2,h3 { margin:0; }
 .panel > h2, .section-head { height:42px; padding:0 14px; display:flex; align-items:center; border-bottom:1px solid var(--border); background:#1d2026; }
@@ -67,8 +66,6 @@ h2 { font-size:15px; font-weight:650; letter-spacing:.045em; }
 .section-head button { height:24px; padding:1px 9px; }
 .channels { display:flex; flex-direction:column; }
 .channel-group { display:flex; flex-direction:column; min-height:0; }
-.channel-group:nth-child(2) { flex:4.5; } .channel-group:nth-child(3), .channel-group:nth-child(4) { flex:3.5; }
-.channel-group:nth-child(5) { flex:1.5; } .channel-group:nth-child(6) { flex:3.5; }
 .channel-group h3 { font-size:11px; font-weight:600; color:#b6bdc7; letter-spacing:.09em; background:#1b1f25; border-block:1px solid var(--rule); padding:3px 12px; }
 .channel-group:first-of-type h3 { border-top:0; }
 .metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); flex:1; }
@@ -84,17 +81,6 @@ small,.range { color:var(--muted); font-size:12px; }
 .range { display:flex; align-items:center; gap:8px; }
 .range select { padding-block:3px; color:var(--text); font:12px var(--mono); }
 .trends { display:flex; flex-direction:column; }
-.chart-stack { display:grid; grid-template-rows:repeat(4,minmax(0,1fr)); flex:1; min-height:0; }
-.plot { display:flex; flex-direction:column; min-height:0; padding:12px 14px 8px; }
-.plot + .plot { border-top:1px solid var(--border); }
-.plot-head { display:flex; align-items:center; justify-content:space-between; min-height:25px; gap:6px; margin-bottom:8px; }
-.chart-select { padding:2px 19px 2px 0; background-color:transparent; background-position:right 2px center; border-color:transparent; font-size:14px; font-weight:600; }
-option { background:var(--surface); }
-.legend { display:flex; gap:12px; flex-wrap:wrap; justify-content:flex-end; }
-.legend span { display:inline-flex; align-items:center; gap:5px; color:#bec4cc; font-size:12px; }
-.legend i { width:14px; height:2px; }
-.chart-wrap { position:relative; flex:1; min-height:0; }
-aside { min-height:0; display:flex; flex-direction:column; gap:9px; }
 .dial { display:flex; justify-content:center; padding:10px 8px 0; }
 .dial svg { width:100%; height:clamp(132px,19.5vh,232px); }
 .dial path { fill:none; }
@@ -145,18 +131,11 @@ summary { cursor:pointer; font-weight:600; }
 .gopro-status-item { display:flex; justify-content:space-between; border-bottom:1px solid var(--rule); padding:4px; }
 .gopro-controls { display:flex; flex-wrap:wrap; gap:4px; }
 .save-dialog { display:grid; gap:8px; } .session-list { padding:0; } .session-item { justify-content:space-between; border-bottom:1px solid var(--rule); }
-@media (min-height:980px) { .channel-group h3 { padding-block:5px; font-size:12px; } .info-table td { padding-block:9px; font-size:13px; } .plot { padding:15px 18px 12px; } }
-@media (max-width:980px) {
-    header { flex-wrap:wrap; } .actions { flex-wrap:wrap; } main { height:auto; min-height:0; grid-template-columns:minmax(230px,.85fr) minmax(370px,1.6fr); } aside { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; } .metric { min-height:44px; } #logArea { max-height:220px; }
-}
-@media (max-width:650px) {
-    header { padding:8px; } .links { gap:8px; } .conn-chip + .conn-chip { padding-left:8px; } main { display:flex; flex-direction:column; padding:6px; } .chart-stack { height:850px; flex:auto; } aside { display:flex; } .log { min-height:160px; } .modal-body { padding:8px; } .alert-table input[type=number] { width:54px; }
-}
-
 .modal-footer .version { margin-right:auto; color:var(--dim); }
 .legend small { border-left:1px solid var(--border); padding-left:8px; color:#b9c0ca; font:12px var(--mono); }
 .sample-state { color:var(--muted); font-size:12px; font-weight:400; letter-spacing:0; margin-left:auto; }
     </style>
+    <link rel="stylesheet" href="pit-monitor.css">
 </head>
 <body>
 <header>
@@ -215,6 +194,40 @@ summary { cursor:pointer; font-weight:600; }
             <button class="modal-close" onclick="closeAlertModal()">✕</button>
         </div>
         <div class="modal-body">
+            <details><summary>通信情報・受信ログ</summary>
+        <section class="panel">
+            <h2>通信情報</h2>
+            <table class="info-table">
+                <tr>
+                    <td>状態</td>
+                    <td id="infoState">切断</td>
+                </tr>
+                <tr>
+                    <td>方式</td>
+                    <td id="infoMethod">Firebase RTDB</td>
+                </tr>
+                <tr>
+                    <td>CAN更新頻度</td>
+                    <td id="infoFreq">— Hz</td>
+                </tr>
+                <tr>
+                    <td>サス更新頻度</td>
+                    <td id="infoSuspFreq">— Hz</td>
+                </tr>
+                <tr>
+                    <td>最終受信</td>
+                    <td id="infoLast">—</td>
+                </tr>
+            </table>
+        </section>
+        <section class="panel log">
+            <div class="section-head">
+                <h2>受信ログ</h2>
+                <button onclick="clearLog()">クリア</button>
+            </div>
+            <div id="logArea"></div>
+        </section>
+            </details>
             <!-- アラート設定セクション -->
             <div class="alert-info">
                 <strong>アラート設定：</strong>各パラメータの下限・上限を設定してください。値がしきい値を超えると、データカードが<span style="color:#ff9800;font-weight:700;">オレンジ</span>（注意）→ <span style="color:#d32f2f;font-weight:700;">赤</span>（危険）に変化します。<br>
@@ -452,9 +465,12 @@ summary { cursor:pointer; font-weight:600; }
 
 
 <main>
+    <div class="instruments">
     <div class="panel channels">
         <h2>車両データ<span class="sample-state" id="sampleState">受信待ち</span>
         </h2>
+<div class="channel-columns">
+<div>
         <section class="channel-group">
             <h3>駆動系</h3>
             <div class="metrics">
@@ -563,6 +579,7 @@ summary { cursor:pointer; font-weight:600; }
                 </div>
             </div>
         </section>
+</div><div>
         <section class="channel-group">
             <h3>燃料</h3>
             <div class="metrics">
@@ -669,57 +686,25 @@ summary { cursor:pointer; font-weight:600; }
                 </div>
             </div>
         </section>
-    </div>
-    <section class="panel trends">
-        <div class="section-head">
-            <h2>時系列グラフ</h2>
-            <label class="range">表示範囲 <select id="graphRange">
-                    <option value="60">60 秒</option>
-                    <option value="120">120 秒</option>
-                    <option value="300">5 分</option>
-                </select>
-            </label>
-        </div>
-        <div class="chart-stack">
-            <section class="plot">
-                <div class="plot-head">
-                    <select class="chart-select" id="graphSelect1" aria-label="グラフ1の表示項目"></select>
-                    <div class="legend" id="legend1"></div>
+</div>
+</div>
+</div>
+        <section class="panel summary-panel">
+            <h2>モニターグラフ</h2>
+            <div id="summaryCharts"></div>
+        </section>
+        <div class="track-column">
+            <section class="panel gps-panel">
+                <div class="section-head"><h2>GPS 走行軌跡</h2><span id="gpsStatus">受信待ち</span></div>
+                <div class="track-surface">
+                    <svg id="trackMap" viewBox="0 0 400 250" aria-label="GPS走行軌跡、上が北">
+                        <path id="gpsTrace" fill="none" stroke="#68b7ff" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+                        <circle id="gpsPoint" r="3.8" fill="#99d3ff" visibility="hidden"></circle>
+                    </svg>
+                    <span id="gpsEmpty">—</span>
                 </div>
-                <div class="chart-wrap">
-                    <canvas id="chart1"></canvas>
-                </div>
+                <div class="coordinates"><span>緯度 <b id="gpsLat">—</b></span><span>経度 <b id="gpsLon">—</b></span></div>
             </section>
-            <section class="plot">
-                <div class="plot-head">
-                    <select class="chart-select" id="graphSelect2" aria-label="グラフ2の表示項目"></select>
-                    <div class="legend" id="legend2"></div>
-                </div>
-                <div class="chart-wrap">
-                    <canvas id="chart2"></canvas>
-                </div>
-            </section>
-            <section class="plot">
-                <div class="plot-head">
-                    <select class="chart-select" id="graphSelect3" aria-label="グラフ3の表示項目"></select>
-                    <div class="legend" id="legend3"></div>
-                </div>
-                <div class="chart-wrap">
-                    <canvas id="chart3"></canvas>
-                </div>
-            </section>
-            <section class="plot">
-                <div class="plot-head">
-                    <select class="chart-select" id="graphSelect4" aria-label="グラフ4の表示項目"></select>
-                    <div class="legend" id="legend4"></div>
-                </div>
-                <div class="chart-wrap">
-                    <canvas id="chart4"></canvas>
-                </div>
-            </section>
-        </div>
-    </section>
-    <aside>
         <section class="panel engine">
             <h2>エンジンモニター</h2>
             <div class="dial">
@@ -807,6 +792,19 @@ summary { cursor:pointer; font-weight:600; }
                 <span class="ind" title="水温" id="indTemp">TEMP</span>
             </div>
         </section>
+        </div>
+        <div class="timing-column">
+            <section class="panel lap-panel">
+                <div class="section-head"><h2>ラップタイム</h2><span id="lapNumber">LAP —</span></div>
+                <dl class="lap-readouts">
+                    <div><dt>現在ラップ</dt><dd id="currentLap">—</dd></div>
+                    <div><dt>ベストラップ</dt><dd id="bestLap">—</dd></div>
+                </dl>
+                <h3>ラップ履歴</h3>
+                <div class="lap-scroll"><table class="lap-table"><thead><tr><th>周回</th><th>タイム</th><th>ベスト差</th></tr></thead>
+                    <tbody id="lapHistory"><tr><td colspan="3">—</td></tr></tbody>
+                </table></div>
+            </section>
         <section class="panel fuel">
             <div class="section-head">
                 <h2>燃料消費</h2>
@@ -818,45 +816,27 @@ summary { cursor:pointer; font-weight:600; }
                 <span id="resetFuelMeta">未リセット</span>
             </div>
         </section>
-        <section class="panel">
-            <h2>通信情報</h2>
-            <table class="info-table">
-                <tr>
-                    <td>状態</td>
-                    <td id="infoState">切断</td>
-                </tr>
-                <tr>
-                    <td>方式</td>
-                    <td id="infoMethod">Firebase RTDB</td>
-                </tr>
-                <tr>
-                    <td>CAN更新頻度</td>
-                    <td id="infoFreq">— Hz</td>
-                </tr>
-                <tr>
-                    <td>サス更新頻度</td>
-                    <td id="infoSuspFreq">— Hz</td>
-                </tr>
-                <tr>
-                    <td>最終受信</td>
-                    <td id="infoLast">—</td>
-                </tr>
-            </table>
-        </section>
-        <section class="panel log">
-            <div class="section-head">
-                <h2>受信ログ</h2>
-                <button onclick="clearLog()">クリア</button>
-            </div>
-            <div id="logArea"></div>
-        </section>
-    </aside>
+        </div>
+    </div>
+    <section class="panel trends">
+        <div class="section-head"><h2>時系列グラフ</h2>
+            <label class="range">表示範囲 <select id="graphRange">
+                <option value="60">60 秒</option><option value="120">120 秒</option><option value="300">5 分</option>
+            </select></label>
+        </div>
+        <div class="timeline">
+            <div id="chartStack" aria-label="選択した系列の時系列グラフ"></div>
+            <section class="signal-picker"><h3>表示する系列</h3><div id="signalList"></div></section>
+        </div>
+    </section>
 </main>
 
 
 <!-- Firebase SDKs -->
     <script src="vendor/firebase-app-8.10.1.js"></script>
     <script src="vendor/firebase-database-8.10.1.js"></script>
+    <script src="pit-charts.js"></script>
+    <script src="pit-timing.js"></script>
 
     <script>
         // ========== Firebase Config ==========
@@ -1069,93 +1049,8 @@ summary { cursor:pointer; font-weight:600; }
             if (e.target === this) closeAlertModal();
         });
 
-        // A group contains channels that share one physical unit.
-        const plotGroups = [
-            { name: 'エンジン回転数', unit: 'rpm', max: 15000, series: [['rpm', 'RPM', '#74b4ff']] },
-            { name: '車速', unit: 'km/h', max: 100, series: [['kph', '車速', '#83d8a1']] },
-            { name: '温度', unit: '°C', max: 120, series: [['water_temp', '水温', '#6cbbff'], ['oil_temp', '油温', '#f7ad70'], ['air_temp', '吸気温', '#bf9af3']] },
-            { name: '圧力', unit: 'kPa', max: 600, series: [['oil_p', '油圧', '#e7c878'], ['fuel_p', '燃圧', '#7ed3be'], ['map_kpa', 'MAP', '#cc98e0']] },
-            { name: 'スロットル開度', unit: '%', max: 100, series: [['tps', 'TPS', '#80d3c0']] },
-            { name: 'ラムダ', unit: 'λ', max: 2, series: [['lambda', 'ラムダ', '#9fb5f3']] },
-            { name: 'バッテリー電圧', unit: 'V', max: 16, series: [['volts', '電圧', '#edc676']] },
-            { name: '噴射時間', unit: 'ms', max: 10, series: [['injection_ms', '噴射時間', '#a8c8ea']] },
-            { name: '点火時期', unit: '°', max: 40, series: [['advance', '点火時期', '#c1a3ed']] },
-            { name: '燃料質量流量', unit: 'g/s', max: 5, series: [['calc_fuel_gs', '燃料流量', '#ecaa8c']] },
-            { name: '燃料体積流量', unit: 'L/h', max: 20, series: [['calc_fuel_lph', '計算値', '#83d8a1'], ['fuel_lph', '燃料流量', '#74b4ff']] }
-        ];
-        const graphRange = document.getElementById('graphRange');
-        const plots = Array.from(document.querySelectorAll('.chart-select'), (select, i) => {
-            plotGroups.forEach((group, j) => select.add(new Option(group.name, j)));
-            select.value = String(i);
-            const number = i + 1;
-            const ticks = { color: '#a5adb9', font: { size: 12, family: 'Consolas, monospace' } };
-            const grid = { color: '#2b3037', drawTicks: false };
-            const chart = new Chart(document.getElementById('chart' + number), {
-                type: 'line', data: { datasets: [] },
-                options: {
-                    responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
-                    interaction: { mode: 'nearest', intersect: false },
-                    scales: {
-                        x: { type: 'linear', grid, ticks: { ...ticks, count: 7, padding: 5, callback: v => Math.round(v) + ' s' } },
-                        y: { beginAtZero: true, grid, afterFit: axis => { axis.width = 57; },
-                            ticks: { ...ticks, maxTicksLimit: 5, padding: 6 } }
-                    },
-                    plugins: { legend: { display: false }, tooltip: { callbacks: { title: items => items[0].parsed.x.toFixed(1) + ' s' } } }
-                }
-            });
-            const legend = document.getElementById('legend' + number);
-            function selectGroup() {
-                const group = plotGroups[select.value];
-                legend.replaceChildren();
-                chart.data.datasets = group.series.map(([key, label, color]) => {
-                    const entry = document.createElement('span');
-                    const line = document.createElement('i');
-                    line.style.backgroundColor = color;
-                    entry.append(line, label);
-                    legend.append(entry);
-                    return { label: label + ' (' + group.unit + ')', data: [], borderColor: color,
-                        borderWidth: 1.4, pointRadius: context => context.dataset.data.length === 1 ? 1.8 : 0,
-                        pointBackgroundColor: color, tension: 0, fill: false, spanGaps: false };
-                });
-                const unit = document.createElement('small');
-                unit.className = 'axis-unit';
-                unit.textContent = group.unit;
-                legend.append(unit);
-                chart.options.scales.y.suggestedMax = group.max;
-            }
-            selectGroup();
-            select.addEventListener('change', () => { selectGroup(); updateCharts(); });
-            return { select, chart };
-        });
-
-        function updateCharts() {
-            const end = Date.now();
-            const seconds = Number(graphRange.value);
-            for (const {select, chart} of plots) {
-                const group = plotGroups[select.value];
-                chart.options.scales.x.min = -seconds;
-                chart.options.scales.x.max = 0;
-                group.series.forEach(([key], i) => {
-                    const data = [];
-                    let previous = null;
-                    for (const sample of history[key]) {
-                        if (sample.ts < end - seconds * 1000) continue;
-                        const x = (sample.ts - end) / 1000;
-                        if (previous !== null && sample.ts - previous > DATA_TIMEOUT_MS) {
-                            data.push({ x, y: null });
-                        }
-                        data.push({ x, y: sample.v });
-                        previous = sample.ts;
-                    }
-                    chart.data.datasets[i].data = data;
-                });
-                chart.update('none');
-            }
-        }
-        graphRange.addEventListener('change', updateCharts);
-        updateCharts();
-        // Let real samples leave the window even after the transmitter stops.
-        setInterval(() => { if (!isConnected) updateCharts(); }, 1000);
+        const updateCharts = createPitCharts(history, DATA_TIMEOUT_MS);
+        startPitTiming(db, readingNumber);
 
         function readingNumber(value) {
             if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) return null;
