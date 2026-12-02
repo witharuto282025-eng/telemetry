@@ -822,14 +822,16 @@ summary { cursor:pointer; font-weight:600; }
         </div>
         <div class="timing-column">
             <section class="panel lap-panel">
-                <div class="section-head"><h2>ラップタイム</h2><span id="lapNumber">LAP —</span></div>
+                <div class="section-head"><h2>ラップタイム</h2><button type="button" id="chooseLapRun">走行設定</button></div>
+                <div class="lap-identity"><strong id="lapDriver">ドライバー未設定</strong><span id="lapEvent">競技未設定</span><span id="lapNumber">LAP —</span></div>
+                <p id="lapFeedback" role="status" hidden></p>
                 <dl class="lap-readouts">
                     <div><dt>現在ラップ</dt><dd id="currentLap">—</dd></div>
-                    <div><dt>ベストラップ</dt><dd id="bestLap">—</dd></div>
+                    <div><dt id="bestLapLabel">ベストラップ</dt><dd id="bestLap">—</dd></div>
                 </dl>
                 <h3>ラップ履歴</h3>
-                <div class="lap-scroll"><table class="lap-table"><thead><tr><th>周回</th><th>タイム</th><th>ベスト差</th></tr></thead>
-                    <tbody id="lapHistory"><tr><td colspan="3">—</td></tr></tbody>
+                <div class="lap-scroll"><table class="lap-table"><thead><tr><th>ドライバー／競技</th><th>周回</th><th>タイム</th><th>ベスト差</th></tr></thead>
+                    <tbody id="lapHistory"><tr><td colspan="4">—</td></tr></tbody>
                 </table></div>
             </section>
         <section class="panel fuel">
@@ -856,6 +858,24 @@ summary { cursor:pointer; font-weight:600; }
     </section>
 </main>
 
+
+<dialog id="lapRunDialog" aria-labelledby="lapRunTitle">
+    <form id="lapRunForm">
+        <div class="section-head"><h2 id="lapRunTitle">走行設定</h2></div>
+        <div class="lap-form-body">
+            <label>競技<select id="eventChoice" required></select></label>
+            <label id="newEventField" hidden>カスタム競技名<input id="newEventName" maxlength="40"></label>
+            <label>ドライバー<select id="driverChoice" required></select></label>
+            <label id="newDriverField" hidden>新規ドライバー名<input id="newDriverName" maxlength="40"></label>
+            <p>適用後に確定したタイムを、このドライバー・競技で記録します。</p>
+            <p id="lapFormStatus" role="status"></p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" id="cancelLapRun">キャンセル</button>
+            <button type="submit" id="applyLapRun">走行に適用</button>
+        </div>
+    </form>
+</dialog>
 
 <!-- Firebase SDKs -->
     <script src="vendor/firebase-app-8.10.1.js"></script>

@@ -98,3 +98,5 @@ GPS（`livedata/gps`）。`timestamp_ms` は実際の測位時刻に置き換え
 ```json
 {"lap_number":2,"current_ms":10235,"history":{"lap_1":{"lap_number":1,"time_ms":63012}}}
 ```
+
+競技とドライバーはピット画面の「走行設定」で選べる。ピット画面が `lap_records` に走行と確定タイムを保存する。計時機が試技ごとに同じ履歴キーを再使用する場合は、`livedata/lap_timing/session_id` に試技固有の文字列を付ける。[ドライバー交代・計時機の送信仕様](timing-inputs.md)
