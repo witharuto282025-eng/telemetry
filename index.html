@@ -138,22 +138,30 @@ summary { cursor:pointer; font-weight:600; }
     <link rel="stylesheet" href="pit-monitor.css">
 </head>
 <body>
-<header>
-    <div class="links">
-        <div class="conn-chip" id="connChipCan">
-            <i id="connDotCan"></i>
-            <strong>CAN</strong>
-            <span id="connTextCan">未接続</span>
-        </div>
-        <div class="conn-chip" id="connChipSusp">
-            <i id="connDotSusp"></i>
-            <strong>SUSP</strong>
-            <span id="connTextSusp">未接続</span>
-        </div>
-        <div class="conn-chip" id="connChipGopro">
-            <i id="connDotGopro"></i>
-            <strong>GoPro</strong>
-            <span id="connTextGopro">未接続</span>
+<header class="pit-header">
+    <div class="navigation-row">
+        <nav class="pit-tabs" role="tablist" aria-label="監視画面">
+            <button type="button" role="tab" id="tab-panels" aria-controls="panels-view" aria-selected="true" tabindex="0" title="監視パネル">Panels</button>
+            <button type="button" role="tab" id="tab-settings" aria-controls="settings-view" aria-selected="false" tabindex="-1" title="設定">Settings</button>
+            <button type="button" role="tab" id="tab-protocol" aria-controls="protocol-view" aria-selected="false" tabindex="-1" title="GPS・CAN通信情報">GPS/CAN Protocol Extension</button>
+            <button type="button" role="tab" id="tab-math" aria-controls="math-view" aria-selected="false" tabindex="-1" title="計算チャンネル">Math Channels</button>
+        </nav>
+        <div class="links">
+            <div class="conn-chip" id="connChipCan">
+                <i id="connDotCan"></i>
+                <strong>CAN</strong>
+                <span id="connTextCan">未接続</span>
+            </div>
+            <div class="conn-chip" id="connChipSusp">
+                <i id="connDotSusp"></i>
+                <strong>SUSP</strong>
+                <span id="connTextSusp">未接続</span>
+            </div>
+            <div class="conn-chip" id="connChipGopro">
+                <i id="connDotGopro"></i>
+                <strong>GoPro</strong>
+                <span id="connTextGopro">未接続</span>
+            </div>
         </div>
     </div>
     <div class="actions">
@@ -171,13 +179,9 @@ summary { cursor:pointer; font-weight:600; }
                 <path d="M3 6v5h5M3.8 10a8.4 8.4 0 1 1 .8 6"></path>
                 <path d="M12 7v5l3 2"></path>
             </svg>走行履歴</button>
-        <button onclick="openAlertModal()">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 6h6m5 0h7M3 12h11m5 0h2M3 18h2m5 0h11"></path>
-                <circle cx="11" cy="6" r="2"></circle>
-                <circle cx="16" cy="12" r="2"></circle>
-                <circle cx="7" cy="18" r="2"></circle>
-            </svg>設定</button>
+        <label class="range">表示範囲 <select id="graphRange">
+                <option value="60">60 秒</option><option value="120">120 秒</option><option value="300">5 分</option>
+            </select></label>
         <button id="fullscreenBtn" onclick="toggleFullscreen()" aria-label="全画面切替" title="全画面切替 (F)">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"></path>
@@ -187,47 +191,10 @@ summary { cursor:pointer; font-weight:600; }
 </header>
 
 
-<div class="modal-overlay" id="alertModal">
-    <div class="modal">
-        <div class="modal-header">
-            <h2>設定</h2>
-            <button class="modal-close" onclick="closeAlertModal()">✕</button>
-        </div>
+<section id="settings-view" class="workspace-view" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden>
+    <div class="panel settings-content">
+        <h2>設定</h2>
         <div class="modal-body">
-            <details><summary>通信情報・受信ログ</summary>
-        <section class="panel">
-            <h2>通信情報</h2>
-            <table class="info-table">
-                <tr>
-                    <td>状態</td>
-                    <td id="infoState">切断</td>
-                </tr>
-                <tr>
-                    <td>方式</td>
-                    <td id="infoMethod">Firebase RTDB</td>
-                </tr>
-                <tr>
-                    <td>CAN更新頻度</td>
-                    <td id="infoFreq">— Hz</td>
-                </tr>
-                <tr>
-                    <td>サス更新頻度</td>
-                    <td id="infoSuspFreq">— Hz</td>
-                </tr>
-                <tr>
-                    <td>最終受信</td>
-                    <td id="infoLast">—</td>
-                </tr>
-            </table>
-        </section>
-        <section class="panel log">
-            <div class="section-head">
-                <h2>受信ログ</h2>
-                <button onclick="clearLog()">クリア</button>
-            </div>
-            <div id="logArea"></div>
-        </section>
-            </details>
             <!-- アラート設定セクション -->
             <div class="alert-info">
                 <strong>アラート設定：</strong>各パラメータの下限・上限を設定してください。値がしきい値を超えると、データカードが<span style="color:#ff9800;font-weight:700;">オレンジ</span>（注意）→ <span style="color:#d32f2f;font-weight:700;">赤</span>（危険）に変化します。<br>
@@ -344,9 +311,69 @@ summary { cursor:pointer; font-weight:600; }
             <button class="btn-save" onclick="saveAlertSettings()">保存して閉じる</button>
         </div>
     </div>
-</div>
+</section>
 
+<section id="protocol-view" class="workspace-view" role="tabpanel" aria-labelledby="tab-protocol" tabindex="0" hidden>
+    <div class="protocol-content">
+        <section class="panel">
+            <h2>通信情報</h2>
+            <table class="info-table">
+                <tr>
+                    <td>状態</td>
+                    <td id="infoState">切断</td>
+                </tr>
+                <tr>
+                    <td>方式</td>
+                    <td id="infoMethod">Firebase RTDB</td>
+                </tr>
+                <tr>
+                    <td>CAN更新頻度</td>
+                    <td id="infoFreq">— Hz</td>
+                </tr>
+                <tr>
+                    <td>サス更新頻度</td>
+                    <td id="infoSuspFreq">— Hz</td>
+                </tr>
+                <tr>
+                    <td>最終受信</td>
+                    <td id="infoLast">—</td>
+                </tr>
+            </table>
+        </section>
+        <section class="panel log">
+            <div class="section-head">
+                <h2>受信ログ</h2>
+                <button onclick="clearLog()">クリア</button>
+            </div>
+            <div id="logArea"></div>
+        </section>
+        <section class="panel">
+            <h2>GPS 受信情報</h2>
+            <table class="info-table"><tbody>
+                <tr><td>状態</td><td data-reading="gpsStatus">受信待ち</td></tr>
+                <tr><td>緯度</td><td data-reading="gpsLat">—</td></tr>
+                <tr><td>経度</td><td data-reading="gpsLon">—</td></tr>
+                <tr><td>受信先</td><td>livedata/gps</td></tr>
+            </tbody></table>
+        </section>
+    </div>
+</section>
 
+<section id="math-view" class="workspace-view" role="tabpanel" aria-labelledby="tab-math" tabindex="0" hidden>
+    <section class="panel math-content">
+        <h2>計算チャンネル</h2>
+        <table class="channel-table">
+            <thead><tr><th>項目</th><th>現在値</th><th>単位</th><th>受信キー・計算元</th></tr></thead>
+            <tbody>
+                <tr><td>燃料質量流量</td><td data-reading="dFuelGs">—</td><td>g/s</td><td>calc_fuel_gs</td></tr>
+                <tr><td>燃料体積流量</td><td data-reading="dFuelLph">—</td><td>L/h</td><td>calc_fuel_lph</td></tr>
+                <tr><td>総燃料消費</td><td data-reading="dTotalFuel">—</td><td>L</td><td>total_fuel_l（積算）</td></tr>
+                <tr><td>総燃料消費 V2</td><td data-reading="dTotalFuelV2">—</td><td>L</td><td>total_fuel_l_v2</td></tr>
+                <tr><td>リセット後の燃料消費</td><td data-reading="resetFuelValue">—</td><td>L</td><td>積算値 − リセット基準値</td></tr>
+            </tbody>
+        </table>
+    </section>
+</section>
 
 <!-- SESSION HISTORY MODAL -->
 
@@ -464,7 +491,7 @@ summary { cursor:pointer; font-weight:600; }
 
 
 
-<main>
+<main id="panels-view" role="tabpanel" aria-labelledby="tab-panels" tabindex="0">
     <div class="instruments">
     <div class="panel channels">
         <h2>車両データ<span class="sample-state" id="sampleState">受信待ち</span>
@@ -820,9 +847,7 @@ summary { cursor:pointer; font-weight:600; }
     </div>
     <section class="panel trends">
         <div class="section-head"><h2>時系列グラフ</h2>
-            <label class="range">表示範囲 <select id="graphRange">
-                <option value="60">60 秒</option><option value="120">120 秒</option><option value="300">5 分</option>
-            </select></label>
+
         </div>
         <div class="timeline">
             <div id="chartStack" aria-label="選択した系列の時系列グラフ"></div>
@@ -921,6 +946,7 @@ summary { cursor:pointer; font-weight:600; }
                             alertSettings[p.key] = saved[p.key];
                         }
                     });
+                    if (!document.getElementById('settings-view').hidden && !settingsEdited) populateAlertTable();
                     addLog('[SYNC] アラート設定をサーバーから同期');
                 }
             });
@@ -955,14 +981,42 @@ summary { cursor:pointer; font-weight:600; }
             });
         }
 
-        function openAlertModal() {
-            populateAlertTable();
-            document.getElementById('alertModal').classList.add('open');
+        const tabs = Array.from(document.querySelectorAll('.pit-tabs [role="tab"]'));
+        const settingsTable = document.getElementById('alertTableBody');
+        let settingsEdited = false;
+        settingsTable.addEventListener('input', () => { settingsEdited = true; });
+
+        function activateTab(tab) {
+            if (tab.getAttribute('aria-selected') === 'true') return;
+            for (const item of tabs) {
+                const selected = item === tab;
+                item.setAttribute('aria-selected', String(selected));
+                item.tabIndex = selected ? 0 : -1;
+                document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+            }
+            if (tab.id === 'tab-settings' && !settingsEdited) populateAlertTable();
         }
 
-        function closeAlertModal() {
-            document.getElementById('alertModal').classList.remove('open');
-        }
+        tabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => activateTab(tab));
+            tab.addEventListener('keydown', event => {
+                const positions = { ArrowRight: (index + 1) % tabs.length,
+                    ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 };
+                if (!(event.key in positions)) return;
+                event.preventDefault();
+                const next = tabs[positions[event.key]];
+                activateTab(next);
+                next.focus();
+            });
+        });
+
+        // Use the same formatted readings in both workspaces, including missing values.
+        document.querySelectorAll('[data-reading]').forEach(cell => {
+            const source = document.getElementById(cell.dataset.reading);
+            const refresh = () => { cell.textContent = source.textContent; };
+            refresh();
+            new MutationObserver(refresh).observe(source, { childList: true, characterData: true, subtree: true });
+        });
 
         function saveAlertSettings() {
             // テーブルから値を読み取り
@@ -981,11 +1035,15 @@ summary { cursor:pointer; font-weight:600; }
                 };
             });
             saveAlertToStorage();
-            closeAlertModal();
+            settingsEdited = false;
+            const panelsTab = document.getElementById('tab-panels');
+            activateTab(panelsTab);
+            panelsTab.focus();
             addLog('[SAVE] 設定を保存しました');
         }
 
         function resetAlertDefaults() {
+            settingsEdited = true;
             alertSettings = getDefaultAlertSettings();
             populateAlertTable();
         }
@@ -1042,11 +1100,6 @@ summary { cursor:pointer; font-weight:600; }
                 fuelResetTime = parseInt(v.time);
                 updateResetFuelDisplay(readingNumber(latestData?.total_fuel_l) === null ? null : totalFuelAccum);
             }
-        });
-
-        // モーダル背景クリックで閉じる
-        document.getElementById('alertModal').addEventListener('click', function (e) {
-            if (e.target === this) closeAlertModal();
         });
 
         const updateCharts = createPitCharts(history, DATA_TIMEOUT_MS);
